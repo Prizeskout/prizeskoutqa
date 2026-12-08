@@ -1193,9 +1193,9 @@
 .cb.ps-v2-root :is(.ps-v2-export, .ps-ref-export, .ps-platform-heading .ps-platform-export:not(.ps-platform-export-primary)):hover { background: var(--cb-glass-3); }
 .cb.ps-v2-root .ps-ref-export { min-height: 0; padding: 8px 12px; font-size: 12px; }
 .cb .ps-v2-heading-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-@media (max-width: 1400px) { .cb .ps-v2-freshness-word { display: none; } .cb .ps-v2-freshness { padding-inline: 10px; } }
-@media (max-width: 1360px) { .cb .ps-v2-confidence em { display: none; } }
-@media (max-width: 1100px) { .cb .ps-v2-scope button:nth-child(n+2) { display: none; } .cb .ps-v2-scope { flex-shrink: 0; } }
+@media (max-width: 1500px) { .cb .ps-v2-freshness-word { display: none; } .cb .ps-v2-freshness { padding-inline: 10px; } }
+@media (max-width: 1500px) { .cb .ps-v2-confidence em { display: none; } }
+@media (max-width: 1100px) { .cb .ps-v2-topbar .ps-v2-currency { display: none; } }
 .cb .ps-v2-scope button { white-space: nowrap; }
 
 /* ── Period picker: presets, custom dates, compare-with ──────────────────── */
@@ -1236,3 +1236,4 @@
 .cb .ps-v2-sparkline circle { fill: var(--cb-text); }
 @media (max-width: 520px) { .cb.ps-v2-root .ps-ref-export { font-size: 0; gap: 0; padding: 8px 10px; } .cb.ps-v2-root .ps-ref-export svg { width: 14px; height: 14px; } }
 @media (max-width: 520px) { .cb.ps-v2-root div:has(> .ps-ref-export) { flex-wrap: wrap; justify-content: flex-start; } }
+@media (max-width: 900px) { .cb .ps-v2-scope button:nth-child(n+2) { display: none; } }

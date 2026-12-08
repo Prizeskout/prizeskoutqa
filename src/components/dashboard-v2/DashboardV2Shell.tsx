@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BadgePercent,
@@ -408,6 +408,33 @@ export function DashboardV2Shell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [confidenceOpen, setConfidenceOpen] = useState(false);
+  const scopeRef = useRef<HTMLDivElement>(null);
+  // Scope labels differ in length per store, so fixed breakpoints cut them mid-word. Show
+  // each pill only when it fits whole; the ones left out are listed on the first pill's tooltip.
+  useEffect(() => {
+    const scope = scopeRef.current;
+    const bar = scope?.closest(".ps-v2-topbar");
+    if (!scope || !bar) return;
+    const fit = () => {
+      const pills = [...scope.querySelectorAll<HTMLButtonElement>("button")];
+      if (!pills.length) return;
+      pills.forEach((pill) => (pill.style.display = ""));
+      // The store name always shows whole.
+      scope.style.minWidth = `${pills[0]!.scrollWidth + 2}px`;
+      const hidden: string[] = [];
+      for (let index = pills.length - 1; index > 0 && scope.scrollWidth > scope.clientWidth + 1; index -= 1) {
+        const pill = pills[index]!;
+        if (getComputedStyle(pill).display === "none") continue;
+        pill.style.display = "none";
+        hidden.unshift(pill.innerText.trim());
+      }
+      pills[0]!.title = hidden.length ? [pills[0]!.innerText.trim(), ...hidden].join(" · ") : "";
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [context]);
   const [priorityOpen, setPriorityOpen] = useState(false);
 
   useEffect(() => {
@@ -467,7 +494,7 @@ export function DashboardV2Shell({
           >
             <Menu size={19} />
           </button>
-          <div className="ps-v2-scope" aria-label="Current financial scope" aria-busy={!context}>
+          <div className="ps-v2-scope" ref={scopeRef} aria-label="Current financial scope" aria-busy={!context}>
             {context ? (
               scopeLabels(context).map((label) => (
                 <button type="button" disabled key={label}>
@@ -499,6 +526,7 @@ export function DashboardV2Shell({
             <button
               type="button"
               className="ps-v2-confidence"
+              aria-label={`Confidence ${chromeData?.confidenceLabel ?? "loading"}`}
               aria-expanded={confidenceOpen}
               onClick={() => setConfidenceOpen((open) => !open)}
             >
