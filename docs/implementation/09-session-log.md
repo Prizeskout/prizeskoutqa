@@ -2408,3 +2408,34 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - GitHub Vercel status - failure; it already failed on `279fa98`, so it is not caused by this change.
 - Authenticated production `https://prizeskout.qa/dashboard` reloaded in the user's browser: `.ps-v2-root` class `ps-v2-root cb`, `.cb-mesh` present, `--cb-bg` = `#efefed`, font `"Urbanist Variable", Urbanist, ...`. Overview renders the Corbel shell with the same values as before.
 - Exact next action: re-run `npx wrangler login` before any future manual deploy; continue the authenticated non-Zid/Salla route audit; address the Promotions inline toggle colour if the user wants it.
+
+## 2026-12-08 - Manual Cloudflare deploy of the Corbel dashboard
+
+- The default Wrangler login belongs to an unrelated Cloudflare account, which is why the earlier deploy and `wrangler deployments list` returned `Authentication error [code: 10000]` against PrizeSkout account `6e383531f404fe9c49c9a470ee2f9fbf`.
+- At the user's direction, `npx wrangler login --browser=false` was run with `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout` and authorized in the user's signed-in Chrome. `wrangler whoami` - confirmed account `6e383531f404fe9c49c9a470ee2f9fbf`. The default login was not changed.
+- `npm run build` - passed (39.96 s; existing chunk-size warnings only).
+- `npx wrangler deploy --config dist/server/wrangler.json` (with that config directory) - passed; no asset changes versus the Git build; Worker version `0a25a984-ac9c-4b48-8a65-447fd680c7cf` on `prizeskout.qa/*` and `app.prizeskout.qa`.
+- `https://prizeskout.qa/`, `/access`, `/dashboard`, `https://app.prizeskout.qa/` - HTTP 200.
+- Authenticated `/dashboard` in the user's browser - `ps-v2-root cb`, mesh present, `--cb-bg` `#efefed`, unchanged figures.
+- The user reports the PipeOps deployment of the same push succeeded; Supabase is signed in but was not changed (no migration in this slice).
+- Exact next action: for future manual deploys, set `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout` before Wrangler commands; continue the authenticated non-Zid/Salla route audit.
+
+## 2026-12-08 - Corbel full-coverage pass (local, not deployed)
+
+### Slice
+
+- The user reported the Corbel restyle did not reach the whole dashboard. Audited all 20 dashboard routes in authenticated production with an in-page script (off-palette colours, non-Urbanist text, uppercase, square panes) and visual scroll-throughs.
+- Gaps found: every heading still drew in the global Chillax face (`src/styles.css` sets `h1, h2` directly); inline-styled modules used mono numerals; Order Automation and Promotions rows were inflated because `--rp` (their row padding) had been remapped to 22px, and an older `[style*="box-shadow"]` rule gave each row a card shadow; switches stayed green; Evidence Inbox used its own undefined token set (flat bordered panels, orange/green accents, uppercase eyebrow) and overflowed the viewport by 29px because its grid allowed a 980px table to widen the column.
+- Added a "Full-coverage pass" section to `src/components/dashboard-v2/corbel-prizeskout.css`: Urbanist with tabular figures on every element, no uppercase in the workspace, leftover orange inline accents to ink, `--rp: 13px`, flat rows with an ink rail for the selected row, ink switches, pill chips, status-rimmed exception cards, Evidence Inbox token bridge, Corbel panes and `minmax(0, 1fr)` grid. Presentation only; no TSX, data, route or workflow changed.
+
+### Verification commands and exact outcomes
+
+- `npm run typecheck` - passed.
+- `npm run build` - passed (28.20 s; existing chunk-size warnings only).
+- `npm run verify-dashboard-reference-demo` - passed at 1440, 390, 375 and 844: exact key values, complete sections, interactions, no API writes or page errors.
+- Live preview by client-side style injection only (nothing deployed): Evidence page width 1276 (previously 1305), Urbanist on headings, flat Order/Promotions rows and ink switches confirmed by screenshot.
+
+### Changed files and exact next action
+
+- Changed `src/components/dashboard-v2/corbel-prizeskout.css` and continuity records.
+- Exact next action: deploy only on the user's explicit request (commit, push, then `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`), then re-run the 20-route production audit.

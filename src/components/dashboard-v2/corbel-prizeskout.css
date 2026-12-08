@@ -799,3 +799,105 @@
   .cb :is(.ps-v2-card, .ps-v2-module-card, .ps-v2-change-card) { padding: 16px; }
   .cb .ps-platform-filters { margin-inline: 16px; }
 }
+
+/* ── Full-coverage pass ────────────────────────────────────────────────────
+ * Closes the gaps left by the first pass: headings were still drawn in the
+ * global Chillax face, inline-styled modules kept mono numerals, uppercase
+ * eyebrows and orange accents, and the Evidence Inbox used its own token set.
+ */
+
+/* One face everywhere, as in Corbel: Urbanist with tabular figures. */
+.cb.ps-v2-root :is(h1, h2, h3, h4, h5, h6, p, span, div, a, button, label, small, strong, b, em, code, kbd, samp, pre, dd, dt, td, th, li, time, input, select, textarea, summary, legend, figcaption, output) {
+  font-family: 'Urbanist Variable','Urbanist','Avenir Next','Avenir','Segoe UI Variable Display','Segoe UI','Helvetica Neue',ui-sans-serif,system-ui,-apple-system,sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+.cb.ps-v2-root :is(h1, h2, h3) { font-weight: 600; letter-spacing: -0.015em; }
+.cb.ps-v2-root h1 { letter-spacing: -0.025em; }
+
+/* Corbel never shouts: no uppercase anywhere in the workspace. */
+.cb.ps-v2-root .ps-v2-main *,
+.cb.ps-v2-root .ps-v2-drawer *,
+.cb.ps-v2-root [role="dialog"] * { text-transform: none !important; }
+.cb.ps-v2-root [style*="text-transform: uppercase"] { letter-spacing: 0 !important; font-weight: 600 !important; color: var(--cb-muted); }
+
+/* Leftover orange accents (inline styles serialise as rgb()) become ink. */
+.cb.ps-v2-root .ps-v2-main :is([style^="color: rgb(247, 150, 63)"], [style*="; color: rgb(247, 150, 63)"], [style^="color: rgb(234, 88, 12)"], [style*="; color: rgb(234, 88, 12)"], [style^="color: rgb(194, 65, 12)"], [style*="; color: rgb(194, 65, 12)"], [style^="color: rgb(249, 115, 22)"], [style*="; color: rgb(249, 115, 22)"]) { color: inherit !important; font-weight: 700 !important; }
+.cb.ps-v2-root .ps-v2-main :is([style*="background: rgb(234, 88, 12)"], [style*="background-color: rgb(234, 88, 12)"], [style*="background: rgb(247, 150, 63)"], [style*="background-color: rgb(247, 150, 63)"]) { background: var(--cb-pill) !important; color: var(--cb-on-pill) !important; }
+.cb.ps-v2-root .ps-v2-main :is([style*="background: rgb(255, 247, 237)"], [style*="background-color: rgb(255, 247, 237)"]) { background: var(--cb-warn-soft) !important; }
+.cb.ps-v2-root .ps-v2-main [style*="background: rgb(17, 17, 17)"] { background: var(--cb-ocean) !important; }
+
+/* ── Order Automation and Promotions: density and controls ───────────── */
+/* --rp is the row padding of these modules, not a radius: keep the original density. */
+.cb .ps-reference-demo { --rp: 13px; }
+/* An older pass gives every inline box-shadow the card shadow, which turned
+   table rows into stacked slabs. Rows stay flat; the selected row gets an ink rail. */
+.cb .ps-reference-demo [style*="box-shadow: none"] { box-shadow: none !important; }
+.cb .ps-reference-demo [style*="box-shadow: inset 3px"] { box-shadow: inset 3px 0 0 var(--cb-pill) !important; background: var(--cb-well) !important; }
+/* Switches: Corbel's ink switch instead of green */
+.cb .ps-reference-demo button[aria-label^="Toggle"] { width: 36px !important; height: 22px !important; border-radius: 999px !important; background: var(--cb-line-2) !important; }
+.cb .ps-reference-demo button[aria-label^="Toggle"][style*="var(--pos)"] { background: var(--cb-pill) !important; }
+.cb .ps-reference-demo button[aria-label^="Toggle"] > span { top: 3px !important; width: 16px !important; height: 16px !important; box-shadow: none !important; }
+/* Small platform/branch chips become round pills */
+.cb .ps-reference-demo [style*="border-radius: 2px"],
+.cb .ps-reference-demo [style*="border-radius: 5px"],
+.cb .ps-reference-demo [style*="border-radius: 6px"],
+.cb .ps-reference-demo [style*="border-radius: 7px"],
+.cb .ps-reference-demo [style*="border-radius: 8px"],
+.cb .ps-reference-demo [style*="border-radius: 9px"] { border-radius: 999px !important; }
+.cb .ps-reference-demo [style*="border-radius: 10px"] { border-radius: 16px !important; }
+/* Exception and alert cards: soft Corbel tiles with a status rim, not salmon slabs */
+.cb .ps-reference-demo [style*="background: var(--neg-bg)"]:not(span) { background: var(--cb-glass-2) !important; box-shadow: inset 0 0 0 1px var(--cb-line), inset 3px 0 0 var(--cb-down) !important; border-radius: 16px !important; }
+.cb .ps-reference-demo [style*="background: var(--warn-bg)"]:not(span) { background: var(--cb-glass-2) !important; box-shadow: inset 0 0 0 1px var(--cb-line), inset 3px 0 0 var(--cb-warn) !important; }
+/* Ink buttons inside panes: pills */
+.cb .ps-reference-demo button[style*="background: var(--ink)"] { border-radius: 999px !important; background: var(--cb-pill) !important; color: var(--cb-on-pill) !important; padding-inline: 14px !important; }
+
+/* ── Evidence Inbox ─────────────────────────────────────────────────────── */
+.cb .ps-v2-evidence-workspace {
+  --surface: var(--cb-glass);
+  --surface2: var(--cb-well);
+  --border: transparent;
+  --shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
+  --text: var(--cb-text);
+  --muted: var(--cb-muted);
+  --accent: var(--cb-text);
+  --green: var(--cb-up);
+  --danger: var(--cb-down);
+  --risk: var(--cb-warn);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.cb .ps-v2-evidence-workspace > *,
+.cb .ps-v2-evidence-workspace section { min-width: 0; max-width: 100%; }
+.cb .ps-v2-evidence-workspace section[style] { border: 0 !important; border-radius: 22px !important; padding: 22px !important; background: var(--cb-glass) !important; box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow) !important; }
+.cb .ps-v2-evidence-workspace section[style] section,
+.cb .ps-v2-evidence-workspace section[style] article[style] { border: 0 !important; border-radius: 16px !important; background: var(--cb-well) !important; box-shadow: none !important; }
+.cb .ps-v2-evidence-workspace [style*="border-radius: 7px"],
+.cb .ps-v2-evidence-workspace [style*="border-radius: 8px"],
+.cb .ps-v2-evidence-workspace [style*="border-radius: 9px"],
+.cb .ps-v2-evidence-workspace [style*="border-radius: 10px"] { border-radius: 14px !important; }
+.cb .ps-v2-evidence-workspace button[style] { border-radius: 999px !important; }
+.cb .ps-v2-evidence-workspace label[style] { border: 0 !important; border-radius: 999px !important; background: var(--cb-glass-2) !important; box-shadow: inset 0 0 0 1px var(--cb-line-2) !important; padding: 10px 16px !important; }
+.cb .ps-v2-evidence-workspace label[style] input { border: 0; outline: 0; background: transparent; color: var(--cb-text); width: 100%; }
+.cb .ps-v2-evidence-workspace table th { color: var(--cb-muted); font-weight: 600; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--cb-line); }
+.cb .ps-v2-evidence-workspace table td { padding: 12px; border-bottom: 1px solid var(--cb-line); }
+.cb .ps-v2-evidence-workspace svg[style*="rgb(22, 163, 74)"],
+.cb .ps-v2-evidence-workspace [style*="color: rgb(22, 163, 74)"] { color: var(--cb-text) !important; stroke: currentColor !important; }
+.cb .ps-v2-evidence-workspace [style*="color: rgb(120, 113, 108)"],
+.cb .ps-v2-evidence-workspace [style*="color: rgb(87, 83, 78)"] { color: var(--cb-muted) !important; }
+.cb .ps-v2-evidence-workspace [style*="background: rgb(250, 250, 249)"],
+.cb .ps-v2-evidence-workspace [style*="background: rgb(245, 245, 244)"] { background: var(--cb-well) !important; }
+.cb .ps-v2-evidence-workspace [style*="background: rgb(254, 242, 242)"] { background: var(--cb-down-soft) !important; }
+/* Evidence forwarding card (class-styled) */
+.cb .ps-evidence-mailbox-intro { border: 0; border-radius: 16px; background: var(--cb-well); }
+.cb .ps-evidence-mailbox-intro p { color: var(--cb-muted); }
+.cb .ps-evidence-mailbox-address { border: 0; border-radius: 16px; background: var(--cb-ocean); color: #f3f7f8; }
+.cb .ps-evidence-mailbox-address :is(span, small) { color: rgba(243,247,248,.72); }
+.cb .ps-evidence-mailbox-options { border: 0; gap: 10px; }
+.cb .ps-evidence-mailbox-options article { border: 0; border-radius: 16px; background: var(--cb-well); }
+.cb .ps-v2-readonly { border: 0; border-radius: 999px; background: var(--cb-well); color: var(--cb-muted); }
+
+/* ── Smaller leftovers ─────────────────────────────────────────────────── */
+.cb .ps-v2-copilot-thread { border: 0; border-radius: 16px; background: var(--cb-well); box-shadow: none; }
+/* The evidence-vault eyebrow is written in capitals; show it in sentence case. */
+.cb .ps-evidence-library [style*="font-weight: 850"] { text-transform: lowercase !important; }
+.cb .ps-evidence-library [style*="font-weight: 850"]::first-letter { text-transform: uppercase; }

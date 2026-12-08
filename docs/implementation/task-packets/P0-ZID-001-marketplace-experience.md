@@ -259,3 +259,13 @@ The chrome refinement removes the customer-visible summary contract version whil
 
 - Commit `9964030` is pushed and deployed through the Cloudflare Workers Builds Git integration (manual wrangler deploy failed on an expired login). Authenticated production `/dashboard` serves the Corbel shell (`cb` class, mesh, `--cb-bg` `#efefed`, Urbanist).
 - Exact next action: continue the authenticated non-Zid/Salla route audit; run `npx wrangler login` before any manual deploy.
+
+## 2026-12-08 - Manual Cloudflare deploy
+
+- Wrangler authorized for the PrizeSkout account in a separate config directory (`C:/Users/DELL/.config-prizeskout`); manual deploy published Worker `0a25a984-ac9c-4b48-8a65-447fd680c7cf`. Production routes return 200 and serve the Corbel shell. PipeOps deployment reported successful by the user.
+- Exact next action: continue the authenticated non-Zid/Salla route audit.
+
+## 2026-12-08 - Corbel full-coverage pass (local, uncommitted)
+
+- Extended `corbel-prizeskout.css` to the parts the first pass missed: headings font, inline-styled modules, Order Automation/Promotions row density and switches, Evidence Inbox panels and viewport overflow. Typecheck, build and the four-width route matrix pass. Not committed or deployed.
+- Exact next action: deploy on the user's request, then re-audit all 20 production routes.
