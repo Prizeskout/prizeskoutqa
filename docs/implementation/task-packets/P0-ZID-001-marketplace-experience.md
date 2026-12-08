@@ -269,3 +269,9 @@ The chrome refinement removes the customer-visible summary contract version whil
 
 - Extended `corbel-prizeskout.css` to the parts the first pass missed: headings font, inline-styled modules, Order Automation/Promotions row density and switches, Evidence Inbox panels and viewport overflow. Typecheck, build and the four-width route matrix pass. Not committed or deployed.
 - Exact next action: deploy on the user's request, then re-audit all 20 production routes.
+
+## 2026-12-07 - Corbel full-coverage pass deployed
+
+- Commit 1911bab pushed to origin/main; manual Worker deploy published version 78d84436-63f7-4455-9ccc-c924f4e50872 (prizeskout.qa/*, app.prizeskout.qa).
+- Production audit of 18 authenticated dashboard routes: Urbanist on all text, no forced uppercase, no horizontal page overflow.
+- Exact next action: continue the authenticated non-Zid/Salla route audit.

@@ -2439,3 +2439,12 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 
 - Changed `src/components/dashboard-v2/corbel-prizeskout.css` and continuity records.
 - Exact next action: deploy only on the user's explicit request (commit, push, then `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`), then re-run the 20-route production audit.
+
+## 2026-12-07 - Corbel full-coverage pass deployed
+
+- Changed: committed `src/components/dashboard-v2/corbel-prizeskout.css` and continuity docs as 1911bab; pushed to origin/main.
+- `npm run build`: passed (34.71s).
+- `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: uploaded, Current Version ID 78d84436-63f7-4455-9ccc-c924f4e50872.
+- `curl https://app.prizeskout.qa/assets/useDashboardV2Summary-wi71DQTZ.css`: 200, contains the new Evidence rules.
+- Production audit (18 routes, authenticated, Chrome): every route reported fonts [] upper 0 and overflow <= 0. Order Automation toggles render rgb(18,18,18), radius 999px.
+- Exact next action: continue the authenticated non-Zid/Salla route audit.
