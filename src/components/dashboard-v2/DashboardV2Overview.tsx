@@ -171,30 +171,22 @@ export function DashboardV2Overview() {
                 : (summary?.metrics.blockers[0] ?? "Waiting for enough information to compare.")}
             </span>
           </div>
-          <div className="ps-v2-sparkline" aria-hidden="true">
-            <svg viewBox="0 0 520 72" preserveAspectRatio="none">
-              <path d="M0 55 L42 46 L86 54 L130 26 L174 51 L218 48 L262 31 L306 45 L350 39 L394 17 L438 47 L480 40 L520 22" />
-              <path
-                className="previous"
-                d="M0 58 L42 52 L86 49 L130 43 L174 52 L218 46 L262 40 L306 43 L350 38 L394 36 L438 42 L480 37 L520 34"
-              />
-            </svg>
-          </div>
-          <div className="ps-v2-hero-legend">
-            <span>
-              <i />
-              Daily contribution
-            </span>
-            <span>
-              <i />
-              Previous period
-            </span>
-            <code>
-              {summary?.latest_finding
-                ? `Evidence ${summary.latest_finding.id}`
-                : "Evidence-backed summary"}
-            </code>
-          </div>
+          {contributionMovement ? (
+            <PeriodBars
+              current={contributionMovement.current}
+              previous={contributionMovement.previous}
+              currency={summary?.metrics.currency}
+              evidence={summary?.latest_finding ? `Evidence ${summary.latest_finding.id}` : "Evidence-backed summary"}
+            />
+          ) : (
+            <div className="ps-v2-hero-legend">
+              <code>
+                {summary?.latest_finding
+                  ? `Evidence ${summary.latest_finding.id}`
+                  : "Evidence-backed summary"}
+              </code>
+            </div>
+          )}
         </div>
         <div className="ps-v2-metric-grid" aria-label="Financial summary">
           <div>
@@ -665,6 +657,41 @@ export function DashboardV2Overview() {
 }
 
 type Reconciliation = DashboardV2Summary["reconciliation"];
+
+/** True contribution this period against the previous period, both taken from
+ *  the summary's own comparison. Replaces a decorative daily line that was not
+ *  drawn from data: no daily series exists, so none is drawn. */
+function PeriodBars({
+  current,
+  previous,
+  currency,
+  evidence,
+}: {
+  current: number;
+  previous: number;
+  currency?: string | null;
+  evidence: string;
+}) {
+  const max = Math.max(1, Math.abs(current), Math.abs(previous));
+  const rows = [
+    { key: "current", label: "This period", value: current },
+    { key: "previous", label: "Previous period", value: previous },
+  ];
+  return (
+    <div className="ps-v2-period-bars">
+      {rows.map((row) => (
+        <div key={row.key} className="ps-v2-period-bar" data-k={row.key}>
+          <span>{row.label}</span>
+          <i>
+            <b style={{ width: `${Math.max(0, (row.value / max) * 100)}%` }} />
+          </i>
+          <strong>{money(row.value, currency)}</strong>
+        </div>
+      ))}
+      <code>{evidence}</code>
+    </div>
+  );
+}
 type BridgeRow = DashboardV2Summary["metrics"]["profit_bridge"][number];
 
 /** Reads a formatted money string back to a number; "Not calculated" stays NaN. */
