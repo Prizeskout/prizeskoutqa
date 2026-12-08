@@ -351,3 +351,10 @@ User request: fix the nine gaps found in the authenticated audit; do not deploy 
 - 9 Layout: "What changed?" shows the comparison window and previous-versus-current bars; the Branch table drops the Variance column (it repeated one batch-level payout difference on every branch) and shows Revenue/Orders only when a branch has a value, so the demo table no longer shows QAR 0 or scrolls sideways on desktop; the scope pills drop a label that repeats the one before it ("Naija Restaurant | Naija Restaurant"). The role chip left the top bar (still in the sidebar) to make room for search.
 - Deployed as Worker version 8dede082-0641-4683-883f-907ffc810be8 (first deploy dd3beeeb-4c61-4b50-8410-39993af6ea69 before the trend add-up check). The code was then committed as 9e17bac and pushed to origin/main on the user's request; it matches the deployed version.
 - Exact next action: fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Top-bar scope pills cut off with the sidebar open (deployed, not committed)
+
+- User report: the scope pills ("Naija Restaurant | Qatar · 2 branches | 3 conn…") were cut off unless the navigation was collapsed. Production labels are longer than the test fixture's, and fixed breakpoints cannot fit labels whose length differs per store.
+- Fix (`DashboardV2Shell.tsx`): the top bar measures itself and shows each scope pill only when it fits whole, dropping from the end (channel, then location); the store name never shrinks and its tooltip lists the store and the labels left out. Below 1500px the Confidence and freshness chips drop their words (the Confidence button keeps "Confidence" in its accessible name); below 1100px the currency chip hides; at 900px and below only the store name shows, keeping tablets to two rows.
+- Deployed as Worker version e03886f7-93d9-44be-bbbe-0fc9e85d912a; code not committed.
+- Exact next action: commit and push on request; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.

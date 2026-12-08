@@ -2555,3 +2555,18 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 
 - Commit 9e17bac (dashboard code for the typography pass and nine gaps) pushed to origin/main (d7e927a..9e17bac) with docs commit ab21d7a. `git status --short src scripts docs`: clean, so the commit matches deployed Worker version 8dede082-0641-4683-883f-907ffc810be8.
 - Exact next action: fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Scope pills fit the top bar (local, not deployed)
+
+- Changed: `src/components/dashboard-v2/DashboardV2Shell.tsx`, `src/components/dashboard-v2/corbel-prizeskout.css`.
+- Local Playwright with production labels ("Qatar · 2 branches", "3 connected channels") at 1920–768, sidebar open and collapsed: no pill cut and no top-bar child past the edge at any width (before: channel cut from 1180 to 1600 with the sidebar open, location also cut at 1366 and 1180).
+- `npx tsc --noEmit -p .`: passed. `npm run verify-dashboard-reference-demo`: passed.
+- `npm run verify-dashboard-v2-ui`: first failed at line 207 (the Confidence button lost "Confidence" from its accessible name when the word was hidden); after adding `aria-label`, fails only at the pre-existing line 305 Audit Log heading.
+- Exact next action: user review, then deploy on request.
+
+## 2026-12-08 - Scope pill fit deployed
+
+- `npm run build`: passed. `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID e03886f7-93d9-44be-bbbe-0fc9e85d912a.
+- Production /dashboard (authenticated, Chrome, 1280, sidebar open): pills "Naija Restaurant | Qatar · 2 branches", none cut, scope overflow 0; store-name tooltip "Naija Restaurant · 3 connected channels"; Confidence button accessible name "Confidence 98%"; page overflow -4.
+- Code not committed.
+- Exact next action: commit and push on request; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
