@@ -2464,3 +2464,11 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 700547ee-7243-4c0c-9578-43a7a04e681e.
 - Production `/dashboard` (authenticated, Chrome): `.ps-v2-ledger` present, old `.ps-v2-variance-summary` absent, rows 84,920 / 82,410 / -2,510 with breakdown 1,320 / 640 / 310 / 180 / 60, page overflow -4.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - 21st.dev sections across the demo workspace (local, not deployed)
+
+- Changed: `src/components/dashboard-v2/PlatformReferenceDemo.tsx`; added `src/components/dashboard-v2/PlatformReferenceSections.tsx`, `src/components/dashboard-v2/platform-reference-sections.css`.
+- `npx tsc --noEmit -p .`: passed. `npm run build`: passed.
+- `npm run verify-dashboard-reference-demo`: passed (1440, 390, 375, 844). `verify-dashboard-v2-modules`, `verify-dashboard-v2-contract`: passed.
+- Local Playwright with demo data: priority-centre, store-manager, profit-intelligence, branches, margin-leakage, audit-log at 1440 and 390 with no page errors and no overflow; board card and timeline entry each open the details drawer.
+- Exact next action: user review, then commit and deploy only on request.

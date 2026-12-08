@@ -5,6 +5,7 @@ import type {
   DashboardV2PlatformDemoScreen,
 } from "@/server/core/dashboard-v2-platform-demo";
 import "./platform-reference-demo.css";
+import { DecisionBoard, MoneyRiver, Timeline } from "./PlatformReferenceSections";
 
 export const platformReferenceChrome = {
   confidenceLabel: "98%",
@@ -114,6 +115,8 @@ function Table({
   const [filter, setFilter] = useState("All");
   const [sort, setSort] = useState<{ column: number; direction: 1 | -1 } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const altView = panel.id === "pq" ? "Board" : panel.id === "at" ? "Timeline" : null;
+  const [view, setView] = useState<string>(altView ?? "Table");
   const options = panel.filter == null
     ? []
     : ["All", ...new Set(panel.rows.map((row) => row[panel.filter!] ?? "—"))];
@@ -137,7 +140,33 @@ function Table({
 
   return (
     <>
-      {options.length > 0 && (
+      {altView && (
+        <div className="ps-platform-viewbar" role="group" aria-label={`${panel.title} view`}>
+          {[altView, "Table"].map((option) => (
+            <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}>
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
+      {view === "Board" && panel.filter != null && (
+        <DecisionBoard rows={panel.rows} groupBy={panel.filter} onOpen={setSelected} />
+      )}
+      {view === "Timeline" && (
+        <Timeline
+          items={panel.rows.map((row, index) => ({
+            key: `${panel.id}-${index}`,
+            time: row[0] ?? "",
+            title: row[3] ?? "",
+            detail: [row[1], row[4]].filter(Boolean).join(" · "),
+            tag: row[2],
+            actor: row[2],
+            evidence: row[5],
+            onOpen: () => setSelected(index),
+          }))}
+        />
+      )}
+      {view === "Table" && options.length > 0 && (
         <div className="ps-platform-filters" aria-label={`${panel.title} filters`}>
           {options.map((option) => (
             <button
@@ -151,6 +180,7 @@ function Table({
           ))}
         </div>
       )}
+      {view === "Table" && (
       <div className="ps-platform-table-scroll">
         <div
           className="ps-platform-table-row ps-platform-table-head"
@@ -199,6 +229,7 @@ function Table({
           </button>
         ))}
       </div>
+      )}
       <footer className="ps-platform-panel-foot">
         <span>{panel.foot ?? `${rows.length} rows`}</span>
         {panel.action && (
@@ -271,7 +302,8 @@ function Panel({
         </div>
       </header>
       {panel.type === "table" && <Table panel={panel} onPreview={onPreview} />}
-      {panel.type === "bars" && (
+      {panel.type === "bars" && panel.id === "pb" && <MoneyRiver bars={panel.bars} />}
+      {panel.type === "bars" && panel.id !== "pb" && (
         <div className="ps-platform-bars">
           {panel.bars.map(([label, offset, width, color, value, weight]) => (
             <div key={label}>
@@ -283,16 +315,17 @@ function Panel({
         </div>
       )}
       {panel.type === "feed" && (
-        <div className="ps-platform-feed">
-          {panel.feed.map(([time, title, detail, tag, live], index) => (
-            <article key={`${time}-${index}`}>
-              <time>{time}</time>
-              <i data-live={Boolean(live)} data-tone={tone(tag)} />
-              <div><strong>{title}</strong><p>{detail}</p></div>
-              <span data-tone={tone(tag)}>{tag}</span>
-            </article>
-          ))}
-        </div>
+        <Timeline
+          items={panel.feed.map(([time, title, detail, tag, live], index) => ({
+            key: `${panel.id}-${index}`,
+            time,
+            title,
+            detail,
+            tag,
+            tone: tone(tag),
+            live: Boolean(live),
+          }))}
+        />
       )}
       {panel.type === "toggles" && (
         <div className="ps-platform-toggles">
