@@ -2494,3 +2494,19 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 0e0a111c-8f9b-4a4f-ad31-e9514d6a34ef.
 - Production (authenticated, Chrome, 1440): integrations hub, settlement cycles, store-access members, channel paired bars, report/API/settings cards, leakage and menu boards, order list all present; page overflow 0 or -4 on all ten.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Overview sections and hub label (local, not deployed)
+
+- Changed: `src/components/dashboard-v2/DashboardV2Overview.tsx`, `src/components/dashboard-v2/PlatformReferenceSections.tsx`, `src/components/dashboard-v2/platform-reference-sections.css`.
+- `npx tsc --noEmit -p .`: passed. `npm run build`: passed.
+- `npm run verify-dashboard-reference-demo`, `verify-dashboard-v2-modules`, `verify-dashboard-v2-contract`: passed.
+- `npm run verify-dashboard-v2-ui`: passes the 1440 overview height check (2700-2950) and fails only at the pre-existing line 305 Audit Log heading assertion, same as the baseline with these changes stashed. A first layout (switches as separate rows, both bars and table shown) measured 3421px and was reworked to fit.
+- Local Playwright with demo data: /dashboard at 1440 and 390 and integrations at 1440, no page errors, no horizontal overflow; overview height 2782px at 1440.
+- Exact next action: user review, then commit and deploy only on request.
+
+## 2026-12-08 - Overview sections and hub label deployed
+
+- Commit 2e4ab1f pushed to origin/main. `npm run build`: passed.
+- `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 20e63aec-cd88-486f-9214-18d448ec3de4.
+- Production (authenticated, Chrome): /dashboard shows the Flow view by default with labels −284K −126K −42K −18K −517K −57.6K QAR 795.4K, Compare view with 5 channel groups, page overflow −4; /dashboard/integrations hub core reads "PrizeSkout".
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui; replace the hard-coded Overview "Daily contribution" sparkline with evidenced data or remove it.

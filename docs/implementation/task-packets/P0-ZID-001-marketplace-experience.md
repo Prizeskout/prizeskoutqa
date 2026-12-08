@@ -300,3 +300,12 @@ The chrome refinement removes the customer-visible summary contract version whil
 - `.ps-card` now resets the global card padding/border/shadow inside the demo card grid.
 - Deployed: commit ad1d3cb, Worker version 0e0a111c-8f9b-4a4f-ad31-e9514d6a34ef; all ten production pages verified.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Overview sections and hub label (deployed)
+
+- Overview profit bridge gets a Flow / Bars switch in its header; Flow is the 21st.dev money river built from the summary's own `profit_bridge` rows. It renders only when gross sales and every part (including contribution) are recorded, non-negative and add up to gross sales within 0.5%; otherwise the original bars show. `gross_to_net` is dropped when detailed deductions exist so nothing is counted twice.
+- Overview channel profitability gets a Compare / Table switch in its header; Compare shows revenue vs contribution paired bars from `by_channel`, with "Not calculated" kept when contribution is withheld.
+- Integrations hub core shows only "PrizeSkout" (the "PS" mark was removed).
+- Deployed: commit 2e4ab1f, Worker version 20e63aec-cd88-486f-9214-18d448ec3de4; production /dashboard and /dashboard/integrations verified.
+- Known gap: the Overview hero "Daily contribution" sparkline is a hard-coded path, not evidenced data (pre-existing).
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui; replace or remove the hard-coded Overview sparkline.
