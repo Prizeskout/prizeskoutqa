@@ -2479,3 +2479,18 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 8fa189f6-77de-4793-b34c-e1bc0dffae7e.
 - Production (authenticated, Chrome): profit-intelligence flow with 7 ribbons and labels Commission −284K … True contribution QAR 795K; priority-centre board columns Critical / Opportunity / Needs review with 9 cards; store-manager timeline 7 entries, 1 live; audit-log timeline 8 entries over Today / Yesterday, EV-91032 present. Page overflow −4 on all four.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - 21st.dev sections on the remaining demo pages (local, not deployed)
+
+- Changed: `src/components/dashboard-v2/PlatformReferenceDemo.tsx`, `src/components/dashboard-v2/PlatformReferenceSections.tsx`, `src/components/dashboard-v2/platform-reference-sections.css`.
+- `npx tsc --noEmit -p .`: passed. `npm run build`: passed.
+- `npm run verify-dashboard-reference-demo`: passed (1440, 390, 375, 844). `verify-dashboard-v2-modules`, `verify-dashboard-v2-contract`: passed.
+- Local Playwright with demo data: integrations, settlements, store-access, channels, reports, margin-leakage, menu-intelligence, orders, api-developers, settings at 1440 and 390 with no page errors and no horizontal overflow.
+- Exact next action: user review, then commit and deploy only on request.
+
+## 2026-12-08 - Remaining demo page sections deployed
+
+- Commit ad1d3cb pushed to origin/main. `npm run build`: passed.
+- `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 0e0a111c-8f9b-4a4f-ad31-e9514d6a34ef.
+- Production (authenticated, Chrome, 1440): integrations hub, settlement cycles, store-access members, channel paired bars, report/API/settings cards, leakage and menu boards, order list all present; page overflow 0 or -4 on all ten.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.

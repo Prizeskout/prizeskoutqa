@@ -292,3 +292,11 @@ The chrome refinement removes the customer-visible summary contract version whil
 - Demo data, routes, previews-only behaviour and approval boundaries unchanged.
 - Deployed: commit 5b7295a, Worker version 8fa189f6-77de-4793-b34c-e1bc0dffae7e; production pages verified.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - 21st.dev sections on the remaining demo pages (deployed)
+
+- New views, each with a switch back to the original table: Integrations hub (`it`), settlement payout cycles (`st`), store-access member list and role permission matrix (`au`, `ar`), report / API key / webhook / brand cards (`rt`, `ak`, `wh`, `sb`), order list with margin meter (`ot`), leakage and menu boards (`lt`, `mt`); channel paired bars (`ct`) sit above the table.
+- Every value shown comes from the existing panel rows; demo data unchanged. A settlement step is flagged only when its value differs from the expected amount.
+- `.ps-card` now resets the global card padding/border/shadow inside the demo card grid.
+- Deployed: commit ad1d3cb, Worker version 0e0a111c-8f9b-4a4f-ad31-e9514d6a34ef; all ten production pages verified.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
