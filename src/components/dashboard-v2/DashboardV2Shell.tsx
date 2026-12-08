@@ -30,7 +30,7 @@ import logo from "@/assets/prizeskout-dashboard-logo.png";
 import { useDashboardV2Context } from "./useDashboardV2Context";
 import { setDashboardV2Period, useDashboardV2Period } from "./useDashboardV2Period";
 import "./dashboard-v2.css";
-import "@fontsource-variable/urbanist";
+import "@fontsource-variable/manrope";
 import "./corbel.css";
 import "./corbel-prizeskout.css";
 

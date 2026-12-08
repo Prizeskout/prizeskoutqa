@@ -32,7 +32,7 @@
   isolation: isolate;
   background: var(--cb-bg);
   color: var(--cb-text);
-  font-family: 'Urbanist Variable','Urbanist','Avenir Next','Avenir','Segoe UI Variable Display','Segoe UI','Helvetica Neue',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  font-family: 'Manrope Variable','Manrope','Avenir Next','Avenir','Segoe UI Variable Display','Segoe UI','Helvetica Neue',ui-sans-serif,system-ui,-apple-system,sans-serif;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
@@ -674,7 +674,7 @@
   --panel-muted: rgba(243,247,248,.72);
   --panel-line: rgba(255,255,255,.14);
   --rp: 22px;
-  --sans: 'Urbanist Variable','Urbanist','Avenir Next','Segoe UI',ui-sans-serif,system-ui,sans-serif;
+  --sans: 'Manrope Variable','Manrope','Avenir Next','Segoe UI',ui-sans-serif,system-ui,sans-serif;
   --mono: var(--sans);
   gap: 16px;
   font-family: var(--sans);
@@ -806,9 +806,9 @@
  * eyebrows and orange accents, and the Evidence Inbox used its own token set.
  */
 
-/* One face everywhere, as in Corbel: Urbanist with tabular figures. */
+/* One face everywhere: Manrope (from the 21st.dev Halden dashboard) with tabular figures. */
 .cb.ps-v2-root :is(h1, h2, h3, h4, h5, h6, p, span, div, a, button, label, small, strong, b, em, code, kbd, samp, pre, dd, dt, td, th, li, time, input, select, textarea, summary, legend, figcaption, output) {
-  font-family: 'Urbanist Variable','Urbanist','Avenir Next','Avenir','Segoe UI Variable Display','Segoe UI','Helvetica Neue',ui-sans-serif,system-ui,-apple-system,sans-serif !important;
+  font-family: 'Manrope Variable','Manrope','Avenir Next','Avenir','Segoe UI Variable Display','Segoe UI','Helvetica Neue',ui-sans-serif,system-ui,-apple-system,sans-serif !important;
   font-variant-numeric: tabular-nums;
 }
 .cb.ps-v2-root :is(h1, h2, h3) { font-weight: 600; letter-spacing: -0.015em; }
@@ -950,3 +950,36 @@
 @media (max-width: 520px) { .cb .ps-v2-period-bar { grid-template-columns: 88px minmax(0, 1fr) auto; gap: 10px; } }
 .cb .ps-v2-hero-main:has(> .ps-v2-period-bars) { display: flex; flex-direction: column; }
 .cb .ps-v2-hero-main > .ps-v2-period-bars { margin-top: auto; padding-top: 22px; }
+
+/* ── Type hierarchy from the 21st.dev Halden dashboard (Manrope) ─────────
+ * Four levels only: heavy figures, heavy titles, medium body, semibold muted
+ * labels. Figures are tabular and tracked tight; nothing is uppercase. */
+.cb.ps-v2-root { font-weight: 500; }
+.cb.ps-v2-root .ps-v2-main h1 { font-weight: 800 !important; letter-spacing: -0.03em !important; }
+.cb.ps-v2-root .ps-v2-main :is(h2, h3) { font-weight: 800 !important; letter-spacing: -0.02em !important; }
+.cb.ps-v2-root .ps-v2-dominant-metric { font-weight: 800 !important; letter-spacing: -0.045em !important; }
+.cb.ps-v2-root :is(.ps-v2-metric-grid strong, .ps-platform-kpis article > strong) { font-weight: 800 !important; letter-spacing: -0.035em !important; }
+.cb.ps-v2-root :is(.ps-v2-metric-grid span, .ps-platform-kpis article > span, .ps-v2-label, .ps-v2-hero-kicker span) { font-weight: 600 !important; }
+.cb.ps-v2-root .ps-v2-main :is(table th, thead th) { font-weight: 600; }
+.cb.ps-v2-root .ps-v2-main :is(td strong, .ps-v2-ledger strong, .ps-river-canvas strong, .ps-paired-row > strong, .ps-v2-period-bar strong, .ps-orders strong) { font-weight: 800; letter-spacing: -0.01em; }
+.cb.ps-v2-root .ps-board-card strong { font-weight: 700; }
+.cb.ps-v2-root .ps-board-card > b { font-weight: 800; letter-spacing: -0.03em; }
+/* Standalone headline figures use proportional digits so commas sit tight;
+ * columns and tables keep tabular digits so values line up. */
+.cb.ps-v2-root :is(.ps-v2-dominant-metric, .ps-v2-metric-grid strong, .ps-platform-kpis article > strong, .ps-board-card > b) { font-variant-numeric: proportional-nums lining-nums !important; }
+/* Manrope sets wider than Urbanist: keep the top bar on one line on tablets. */
+@media (max-width: 900px) {
+  .cb .ps-v2-topbar { gap: 6px !important; flex-wrap: wrap; row-gap: 6px !important; }
+  .cb .ps-v2-topbar :is(.ps-v2-role-context, .ps-v2-currency, .ps-v2-priority-link, .ps-v2-period button, .ps-v2-confidence-wrap > button) { padding-inline: 9px !important; font-size: 12.5px !important; }
+}
+/* Metric cards: Manrope wraps captions more than Urbanist, so trim their spacing. */
+.cb .ps-v2-metric-grid small { font-size: 12px; line-height: 1.3; }
+.cb .ps-v2-metric-grid div,
+.cb .ps-v2-metric-grid div:nth-child(2n),
+.cb .ps-v2-metric-grid div:nth-last-child(-n+2) { gap: 4px; padding: 16px 20px 14px; }
+.cb .ps-v2-section-heading p,
+.cb .ps-v2-priority-list p { letter-spacing: -0.01em; }
+.cb .ps-v2-priority-list :is(small, span) { letter-spacing: -0.005em; }
+/* Page heading: the conclusion is heavy, its muted explanation stays regular (as in Halden's title and subtitle). */
+.cb.ps-v2-root .ps-v2-page-heading h1 .ps-v2-muted { font-weight: 500; letter-spacing: -0.015em; }
+.cb.ps-v2-root .ps-v2-page-heading h1 { font-size: clamp(24px, 2.15vw, 30.72px) !important; letter-spacing: -0.035em !important; }
