@@ -2448,3 +2448,12 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `curl https://app.prizeskout.qa/assets/useDashboardV2Summary-wi71DQTZ.css`: 200, contains the new Evidence rules.
 - Production audit (18 routes, authenticated, Chrome): every route reported fonts [] upper 0 and overflow <= 0. Order Automation toggles render rgb(18,18,18), radius 999px.
 - Exact next action: continue the authenticated non-Zid/Salla route audit.
+
+## 2026-12-07 - Settlement reconciliation ledger (local, not deployed)
+
+- Changed: `src/components/dashboard-v2/DashboardV2Overview.tsx`, `src/components/dashboard-v2/corbel-prizeskout.css`.
+- `npx tsc --noEmit -p .`: passed. `npm run build`: passed.
+- `npm run verify-dashboard-v2-modules`, `verify-dashboard-v2-contract`, `verify-dashboard-reference-demo`: passed.
+- `npm run verify-dashboard-v2-ui`: fails at line 305 waiting for an Audit Log *heading* "See what changed, when it changed, and where it came from." that renders as a paragraph; fails identically with this change stashed (pre-existing). Its Overview reconciliation assertion (line 195) passed.
+- Local Playwright screenshots of the card with demo data at 1440 and 390: no page errors, no horizontal overflow.
+- Exact next action: user review, then commit and deploy only on request.

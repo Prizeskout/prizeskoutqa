@@ -901,3 +901,39 @@
 /* The evidence-vault eyebrow is written in capitals; show it in sentence case. */
 .cb .ps-evidence-library [style*="font-weight: 850"] { text-transform: lowercase !important; }
 .cb .ps-evidence-library [style*="font-weight: 850"]::first-letter { text-transform: uppercase; }
+
+/* ── Settlement reconciliation: statement ledger ───────────────────────── */
+.ps-v2-reconciliation-card { border-top: 0; }
+.cb .ps-v2-reconciliation-card { display: flex; flex-direction: column; }
+.cb .ps-v2-ledger-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.cb .ps-v2-ledger-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: var(--cb-text); }
+.cb .ps-v2-ledger-head p { margin: 4px 0 0; font-size: 13px; color: var(--cb-muted); }
+.cb .ps-v2-ledger-head dl { display: flex; gap: 22px; margin: 0; }
+.cb .ps-v2-ledger-head dl > div { display: flex; flex-direction: column; gap: 3px; }
+.cb .ps-v2-ledger-head dt { font-size: 11px; color: var(--cb-faint); }
+.cb .ps-v2-ledger-head dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--cb-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cb .ps-v2-ledger-head dd[data-status="batch"] { color: var(--cb-warn); }
+.cb .ps-v2-ledger-head dd[data-status="unknown"] { color: var(--cb-muted); }
+.cb .ps-v2-ledger { width: 100%; margin-top: 22px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cb .ps-v2-ledger caption { caption-side: top; text-align: right; padding-bottom: 6px; font-size: 11px; color: var(--cb-faint); }
+.cb .ps-v2-ledger :is(th, td) { padding: 11px 0; border-bottom: 1px solid var(--cb-line); vertical-align: baseline; }
+.cb .ps-v2-ledger th { text-align: left; font-size: 14px; font-weight: 500; color: var(--cb-text); }
+.cb .ps-v2-ledger th small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--cb-faint); }
+.cb .ps-v2-ledger td { text-align: right; font-size: 15px; font-weight: 600; color: var(--cb-text); white-space: nowrap; }
+.cb .ps-v2-ledger tr:has(+ .ps-v2-ledger-total) :is(th, td) { border-bottom: 2px solid var(--cb-text); }
+.cb .ps-v2-ledger-total :is(th, td) { border-bottom: 0; padding-top: 14px; }
+.cb .ps-v2-ledger-total th { font-weight: 600; }
+.cb .ps-v2-ledger-total td { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.cb .ps-v2-ledger-total td[data-negative] { color: var(--cb-down); }
+.cb .ps-v2-ledger-breakdown tr:first-child th { padding: 22px 0 6px; font-size: 12px; font-weight: 600; color: var(--cb-muted); border-bottom: 1px solid var(--cb-line); }
+.cb .ps-v2-ledger-breakdown :is(th, td) { padding: 8px 0; font-size: 13px; }
+.cb .ps-v2-ledger-breakdown th { font-weight: 400; color: var(--cb-muted); }
+.cb .ps-v2-ledger-breakdown td { font-weight: 500; }
+.cb .ps-v2-ledger-breakdown tr:last-child :is(th, td) { border-bottom: 0; }
+.cb .ps-v2-ledger-note { margin: 16px 0 0; padding: 0; background: none; border: 0; font-size: 12.5px; line-height: 1.5; color: var(--cb-muted); }
+.cb .ps-v2-ledger-note strong { color: var(--cb-text); font-weight: 600; }
+@media (max-width: 760px) {
+  .cb .ps-v2-ledger-head dl { gap: 16px; flex-wrap: wrap; }
+  .cb .ps-v2-ledger th small { display: block; margin: 2px 0 0; }
+  .cb .ps-v2-reconciliation-card { overflow-x: visible; }
+}

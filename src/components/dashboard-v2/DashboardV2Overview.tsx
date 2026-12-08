@@ -1,6 +1,7 @@
 import { DashboardV2Shell } from "./DashboardV2Shell";
 import { useDashboardV2Summary } from "./useDashboardV2Summary";
 import type { ReactNode } from "react";
+import type { DashboardV2Summary } from "@/server/core/dashboard-v2-summary";
 
 const money = (value: number | null | undefined, currency?: string | null) =>
   value == null || !Number.isFinite(value)
@@ -436,65 +437,7 @@ export function DashboardV2Overview() {
           className="ps-v2-card ps-v2-reconciliation-card"
           data-state={summary?.reconciliation.state ?? "unavailable"}
         >
-          <Header
-            title="Settlement reconciliation"
-            subtitle="Expected payout compared with the platform statement"
-            aside={<span className="ps-v2-readonly">Settlement → Orders → Fees → Evidence</span>}
-          />
-          <div className="ps-v2-settlement-flow">
-            <div>
-              <span>Expected · PrizeSkout model</span>
-              <strong>
-                {money(summary?.reconciliation.expected_amount, summary?.reconciliation.currency)}
-              </strong>
-            </div>
-            <b>→</b>
-            <div>
-              <span>Platform statement</span>
-              <strong>
-                {money(summary?.reconciliation.reported_amount, summary?.reconciliation.currency)}
-              </strong>
-            </div>
-          </div>
-          <div className="ps-v2-variance-summary">
-            <div>
-              <span>Unexplained variance</span>
-              <strong>
-                {money(summary?.reconciliation.variance, summary?.reconciliation.currency)}
-              </strong>
-            </div>
-            <i>
-              <b />
-            </i>
-            <small>
-              {summary?.reconciliation.label ?? "Finding not loaded"} ·{" "}
-              {summary?.reconciliation.explanation ?? "No payout result is available."}
-            </small>
-          </div>
-          <div className="ps-v2-settlement-table">
-            <div>
-              <strong>
-                {summary?.reconciliation.settlement_reference ?? "Settlement reference unavailable"}
-              </strong>
-              <span>{summary?.reconciliation.finding_id ?? "No finding reference"}</span>
-            </div>
-            <span>{money(summary?.reconciliation.expected_amount)}</span>
-            <span>{money(summary?.reconciliation.reported_amount)}</span>
-            <strong>{money(summary?.reconciliation.variance)}</strong>
-            <em>
-              {summary?.reconciliation.allocation_scope === "order"
-                ? "Order allocated"
-                : summary?.reconciliation.allocation_scope === "batch"
-                  ? "Under review"
-                  : "Evidence required"}
-            </em>
-          </div>
-          {summary?.reconciliation.state === "unallocated" && (
-            <p className="ps-v2-boundary-note">
-              <strong>Not allocated to an order.</strong> This difference cannot become a claim
-              without order-level evidence.
-            </p>
-          )}
+          <SettlementLedger reconciliation={summary?.reconciliation} />
         </section>
         <section className="ps-v2-card ps-v2-priority-card ps-v2-leakage-card">
           <Header
@@ -657,6 +600,100 @@ export function DashboardV2Overview() {
         <span>{conclusion.next_action}</span>
       </footer>
     </DashboardV2Shell>
+  );
+}
+
+type Reconciliation = DashboardV2Summary["reconciliation"];
+
+/** Splits "Commission QAR 1,320 · promo deductions QAR 640 · …" into lines.
+ *  Returns null unless every segment parses, so free text is never mangled. */
+function parseBreakdown(text: string | null | undefined) {
+  if (!text) return null;
+  const parts = text.replace(/\.\s*$/, "").split(/\s+·\s+/);
+  if (parts.length < 2) return null;
+  const rows = parts.map((part) => {
+    const m = part.match(/^(.+?)\s+([A-Z]{3})\s+(-?[\d,]+(?:\.\d+)?)$/);
+    return m ? { label: m[1].charAt(0).toUpperCase() + m[1].slice(1), amount: Number(m[3].replace(/,/g, "")) } : null;
+  });
+  return rows.every(Boolean) ? (rows as { label: string; amount: number }[]) : null;
+}
+
+function SettlementLedger({ reconciliation: r }: { reconciliation?: Reconciliation }) {
+  const currency = r?.currency ?? null;
+  const breakdown = parseBreakdown(r?.explanation);
+  const status =
+    r?.allocation_scope === "order"
+      ? "Order allocated"
+      : r?.allocation_scope === "batch"
+        ? "Under review"
+        : "Evidence required";
+  const amount = (v: number | null | undefined) => money(v);
+  return (
+    <>
+      <header className="ps-v2-ledger-head">
+        <div>
+          <h2>Settlement reconciliation</h2>
+          <p>{r?.label ?? "Finding not loaded"}</p>
+        </div>
+        <dl>
+          <div>
+            <dt>Statement</dt>
+            <dd>{r?.settlement_reference ?? "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Finding</dt>
+            <dd>{r?.finding_id ?? "None"}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd data-status={r?.allocation_scope ?? "unknown"}>{status}</dd>
+          </div>
+        </dl>
+      </header>
+      <table className="ps-v2-ledger">
+        <caption>Amounts in {currency ?? "statement currency"}</caption>
+        <tbody>
+          <tr>
+            <th scope="row">
+              Expected payout <small>PrizeSkout model</small>
+            </th>
+            <td>{amount(r?.expected_amount)}</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              Paid <small>Platform statement</small>
+            </th>
+            <td>{amount(r?.reported_amount)}</td>
+          </tr>
+          <tr className="ps-v2-ledger-total">
+            <th scope="row">Variance</th>
+            <td data-negative={(r?.variance ?? 0) < 0 || undefined}>{amount(r?.variance)}</td>
+          </tr>
+        </tbody>
+        {breakdown ? (
+          <tbody className="ps-v2-ledger-breakdown">
+            <tr>
+              <th scope="rowgroup" colSpan={2}>
+                Breakdown recorded on the finding
+              </th>
+            </tr>
+            {breakdown.map((row) => (
+              <tr key={row.label}>
+                <th scope="row">{row.label}</th>
+                <td>{amount(row.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        ) : null}
+      </table>
+      {!breakdown && r?.explanation ? <p className="ps-v2-ledger-note">{r.explanation}</p> : null}
+      {r?.state === "unallocated" && (
+        <p className="ps-v2-ledger-note">
+          <strong>Not allocated to an order.</strong> This difference cannot become a claim without
+          order-level evidence.
+        </p>
+      )}
+    </>
   );
 }
 
