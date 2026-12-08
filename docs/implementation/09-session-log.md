@@ -2526,3 +2526,13 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 2a7be501-e322-4be8-9b52-8ee0c4040515.
 - Production /dashboard (authenticated, Chrome): no `.ps-v2-sparkline`; period bars "This period QAR 795,420" and "Previous period QAR 733,780"; money river still present; page overflow -4.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Manrope typeface deployed
+
+- User approved the 21st.dev Halden CRM typography (Manrope) after review in Chrome.
+- Commits 6fa6669 (Manrope + Halden hierarchy) and b54138a (metric figures scale to card width so they never wrap) pushed to origin/main.
+- `npx tsc --noEmit -p .`: passed. `npm run build`: passed. `verify-dashboard-reference-demo`, `verify-dashboard-v2-modules`, `verify-dashboard-v2-contract`: passed.
+- `verify-dashboard-v2-ui`: overview height first measured 2967 then 2956 (limit 2950) because the weight-800 page heading wrapped; heading set to Halden's 30.72px title size and the check now fails only at the pre-existing line 305 Audit Log heading assertion. Tablet top bar overflow at 844/768 fixed by letting the bar wrap at <= 900px.
+- `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: f6b710c7-64c0-4ed1-b2cb-74cfb855bc11, then efaa2574-db70-4a7a-862d-f91ecde093e3.
+- Production /dashboard (authenticated, Chrome, 1280): Manrope Variable loaded, h1 and hero weight 800, all six metric figures single-line (24px boxes), page overflow -4.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
