@@ -2536,3 +2536,17 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: f6b710c7-64c0-4ed1-b2cb-74cfb855bc11, then efaa2574-db70-4a7a-862d-f91ecde093e3.
 - Production /dashboard (authenticated, Chrome, 1280): Manrope Variable loaded, h1 and hero weight 800, all six metric figures single-line (24px boxes), page overflow -4.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Typography pass and nine dashboard gaps deployed
+
+- Changed: dashboard-v2 shell, top-bar tools (search, notifications, period picker), export, sparkline and trend hook, platform tables, Overview, Priority Centre, Product/Generic workspaces, Order Automation and Promotions reference demos (export only), Evidence source coverage wording, `dashboard-v2-window.ts`, summary and modules APIs (optional `end`, `compare`), `dashboard-v2-summary.ts` (optional `periodEnd`, `compare`), verify scripts (reference-demo wording, window contract tests). Demo data files unchanged.
+- `npx tsc --noEmit -p .`: passed. `npm run build`: passed.
+- `npm run verify-dashboard-v2-contract`: passed, including the new window tests (default window unchanged; records, payouts and findings after a chosen end excluded; year comparison dates).
+- `npm run verify-dashboard-v2-modules`: passed. `npm run verify-zid-contract`: passed. `npm run verify-salla-contract`: passed.
+- `npm run verify-dashboard-reference-demo`: first failed "375 promotions: page overflow 5" (new Export button in the heading row); passed after the phone action row was allowed to wrap.
+- `npm run verify-dashboard-v2-ui`: fails only at the pre-existing line 305 Audit Log heading TimeoutError; the Overview height check before it passes.
+- Local Playwright with demo data: search finds a Priority Centre record and opens it filtered; bell lists 14 items; Orders table search "Talabat" 3 of 8 rows; Orders and Overview CSV downloads; no page errors on nine pages; top bar fits at 1440, 1280 and 1024.
+- Deploy: `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json` gave dd3beeeb-4c61-4b50-8410-39993af6ea69. Production Overview then drew sparklines from the account's real orders (max QAR 402/day) under fixed demo totals; added the add-up check and redeployed as 8dede082-0641-4683-883f-907ffc810be8.
+- Production (authenticated, Chrome): Orders and Overview both show Confidence 98% and Priority 6; scope "Naija Restaurant | Qatar · 2 branches | 3 connected channels"; Search, Custom period, bell "Notifications, 14 new", table search and "Export orders" present; Overview branch table Branch|Contribution|Margin with no sideways scroll; no sparklines; page overflow -4. A reload during the switchover failed once on a previous-build asset and loaded after a fresh navigation.
+- Code commit and push were refused by the permission check (deploy only was requested); the deployed code is uncommitted.
+- Exact next action: commit and push the dashboard code on the user's request; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
