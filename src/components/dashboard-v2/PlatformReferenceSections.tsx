@@ -491,8 +491,7 @@ export function IntegrationHub({
         </div>
       ))}
       <div className="ps-hub-core" aria-hidden="true">
-        <span>PS</span>
-        <small>PrizeSkout</small>
+        <span>PrizeSkout</span>
       </div>
     </div>
   );

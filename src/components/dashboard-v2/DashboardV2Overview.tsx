@@ -1,6 +1,7 @@
 import { DashboardV2Shell } from "./DashboardV2Shell";
 import { useDashboardV2Summary } from "./useDashboardV2Summary";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { MoneyRiver, PairedBars } from "./PlatformReferenceSections";
 import type { DashboardV2Summary } from "@/server/core/dashboard-v2-summary";
 
 const money = (value: number | null | undefined, currency?: string | null) =>
@@ -93,7 +94,16 @@ export function DashboardV2Overview() {
       bottom: 0,
     },
   ];
+  const river = riverBars(bridge, summary?.metrics.currency);
+  const [bridgeView, setBridgeView] = useState<"Flow" | "Bars">("Flow");
+  const [channelView, setChannelView] = useState<"Compare" | "Table">("Compare");
   const channels = summary?.metrics.by_channel ?? [];
+  const channelPairs = channels.map((row) => [
+    titleCase(row.channel),
+    money(row.revenue, summary?.metrics.currency),
+    money(row.contribution, summary?.metrics.currency),
+    row.margin_pct == null ? "Not calculated" : `${row.margin_pct.toFixed(1)}%`,
+  ]);
   const truthRows = summary ? [summary.truths.orders, summary.truths.contract, summary.truths.payout] : [];
   const verifiedTruths = truthRows.filter((truth) => truth.status === "verified").length;
   const confidencePct = truthRows.length
@@ -254,14 +264,35 @@ export function DashboardV2Overview() {
             title="Profit bridge"
             subtitle={`Where ${money(summary?.metrics.gross_sales, summary?.metrics.currency)} of evidenced gross sales goes before it becomes contribution`}
             aside={
-              <span className="ps-v2-bridge-legend">
-                <i />
-                Platform <i />
-                Operational <i />
-                COGS
+              <span className="ps-v2-bridge-aside">
+                {(!river || bridgeView === "Bars") && (
+                  <span className="ps-v2-bridge-legend">
+                    <i />
+                    Platform <i />
+                    Operational <i />
+                    COGS
+                  </span>
+                )}
+                {river && (
+                  <span className="ps-platform-viewbar" role="group" aria-label="Profit bridge view">
+                    {(["Flow", "Bars"] as const).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={bridgeView === option}
+                        onClick={() => setBridgeView(option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </span>
+                )}
               </span>
             }
           />
+          {river && bridgeView === "Flow" ? (
+            <MoneyRiver bars={river} height={260} />
+          ) : (
           <div
             className="ps-v2-bridge-chart"
             role="img"
@@ -289,6 +320,7 @@ export function DashboardV2Overview() {
               </div>
             ))}
           </div>
+          )}
           <div className="ps-v2-bridge-note">
             <div>
               <strong>
@@ -344,6 +376,21 @@ export function DashboardV2Overview() {
           title="Channel profitability"
           subtitle="Revenue is not profit. Contribution is shown only when cost evidence is complete."
           aside={
+            <span className="ps-v2-bridge-aside">
+            {channels.length > 0 && (
+              <span className="ps-platform-viewbar" role="group" aria-label="Channel profitability view">
+                {(["Compare", "Table"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={channelView === option}
+                    onClick={() => setChannelView(option)}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </span>
+            )}
             <div className="ps-v2-period">
               <button disabled>Revenue</button>
               <button disabled className="active">
@@ -353,10 +400,23 @@ export function DashboardV2Overview() {
               <button disabled>Leakage</button>
               <button disabled>Variance</button>
             </div>
+            </span>
           }
         />
         {channels.length ? (
           <>
+            {channelView === "Compare" ? (
+            <PairedBars
+              rows={channelPairs}
+              label={0}
+              a={1}
+              b={2}
+              aLabel="Revenue"
+              bLabel="Contribution"
+              extra={{ index: 3, label: "Margin" }}
+              parse={parseMoney}
+            />
+            ) : (
             <div className="ps-v2-table-wrap">
               <table className="ps-v2-channel-table">
                 <caption className="ps-v2-sr-only">Channel profitability</caption>
@@ -413,6 +473,7 @@ export function DashboardV2Overview() {
                 </tbody>
               </table>
             </div>
+            )}
             <footer className="ps-v2-channel-footer">
               <span>
                 <i />
@@ -604,6 +665,52 @@ export function DashboardV2Overview() {
 }
 
 type Reconciliation = DashboardV2Summary["reconciliation"];
+type BridgeRow = DashboardV2Summary["metrics"]["profit_bridge"][number];
+
+/** Reads a formatted money string back to a number; "Not calculated" stays NaN. */
+function parseMoney(value: string) {
+  const digits = value.replace(/−/g, "-").replace(/[^0-9.-]/g, "");
+  return digits ? Number(digits) : Number.NaN;
+}
+
+/** Flow from gross sales into each recorded deduction, cost and contribution.
+ *  Uses the bridge rows in their own order. Returns null unless every part is
+ *  recorded and the parts add up to gross sales, so the flow never shows an
+ *  inferred or missing amount. */
+function riverBars(bridge: ReadonlyArray<BridgeRow>, currency?: string | null) {
+  const gross = bridge.find((row) => row.key === "gross_sales")?.amount;
+  const detailed = bridge.some((row) => DETAILED_DEDUCTIONS.has(row.key));
+  const parts = bridge.filter(
+    (row) => row.key !== "gross_sales" && !(detailed && row.key === "gross_to_net"),
+  );
+  if (gross == null || !(gross > 0) || !parts.length) return null;
+  if (parts.some((row) => row.amount == null || row.amount < 0)) return null;
+  if (!parts.some((row) => row.key === "contribution")) return null;
+  const sum = parts.reduce((total, row) => total + (row.amount ?? 0), 0);
+  if (Math.abs(sum - gross) > gross * 0.005) return null;
+  const fmt = (value: number) =>
+    new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  const ccy = currency ? `${currency} ` : "";
+  let offset = 100;
+  type Bar = readonly [string, number, number, string, string, number?];
+  const bars: Bar[] = [["Gross sales", 0, 100, "var(--cb-c3)", `${ccy}${fmt(gross)}`, 600]];
+  for (const row of parts) {
+    const amount = row.amount ?? 0;
+    const width = (amount / gross) * 100;
+    offset -= width;
+    const result = row.key === "contribution";
+    const label = row.key === "gross_to_net" ? "Recorded reductions" : row.label;
+    const color = result ? "var(--cb-up)" : row.kind === "cost" ? "var(--cb-warn)" : "var(--cb-down)";
+    bars.push(
+      result
+        ? [label, Math.max(0, offset), width, color, `${ccy}${fmt(amount)}`, 600]
+        : [label, Math.max(0, offset), width, color, `−${fmt(amount)}`],
+    );
+  }
+  return bars;
+}
+
+const DETAILED_DEDUCTIONS = new Set(["commission", "promotions", "platform_fees", "refunds", "adjustments"]);
 
 /** Splits "Commission QAR 1,320 · promo deductions QAR 640 · …" into lines.
  *  Returns null unless every segment parses, so free text is never mangled. */
