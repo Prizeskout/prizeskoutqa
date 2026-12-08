@@ -2472,3 +2472,10 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `npm run verify-dashboard-reference-demo`: passed (1440, 390, 375, 844). `verify-dashboard-v2-modules`, `verify-dashboard-v2-contract`: passed.
 - Local Playwright with demo data: priority-centre, store-manager, profit-intelligence, branches, margin-leakage, audit-log at 1440 and 390 with no page errors and no overflow; board card and timeline entry each open the details drawer.
 - Exact next action: user review, then commit and deploy only on request.
+
+## 2026-12-08 - Demo workspace sections deployed
+
+- Commit 5b7295a pushed to origin/main. `npm run build`: passed.
+- `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 8fa189f6-77de-4793-b34c-e1bc0dffae7e.
+- Production (authenticated, Chrome): profit-intelligence flow with 7 ribbons and labels Commission −284K … True contribution QAR 795K; priority-centre board columns Critical / Opportunity / Needs review with 9 cards; store-manager timeline 7 entries, 1 live; audit-log timeline 8 entries over Today / Yesterday, EV-91032 present. Page overflow −4 on all four.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.

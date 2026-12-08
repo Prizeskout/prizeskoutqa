@@ -283,11 +283,12 @@ The chrome refinement removes the customer-visible summary contract version whil
 - Deployed: commit a008cd1, Worker version 700547ee-7243-4c0c-9578-43a7a04e681e; production /dashboard verified.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
 
-## 2026-12-08 - 21st.dev sections across the demo workspace (local, uncommitted)
+## 2026-12-08 - 21st.dev sections across the demo workspace (deployed)
 
 - Copied 21st.dev prompts (Code and Chill: Money River, Halden, Kurato, Kairo, Vessa) via "Copy prompt" and adapted the relevant sections to Corbel in `PlatformReferenceSections.tsx` + `platform-reference-sections.css`, wired from `PlatformReferenceDemo.tsx`.
 - Profit Intelligence "Profit bridge" (`pb`) renders as a flow from gross sales to each deduction and true contribution; ribbon widths are the panel's own bar widths and every label/value is the panel's own string.
 - Priority Centre decision queue (`pq`) gets a Board view grouped by its existing category column (Board/Table switch); AI Store Manager live activity and Audit Log events (`at`, Timeline/Table switch) render as a rail timeline. Cards open the existing details drawer.
 - Ranked bar lists use a hatched fill. Kairo KPI tiles were reviewed and not applied: Corbel tone tiles already cover the KPI row.
 - Demo data, routes, previews-only behaviour and approval boundaries unchanged.
-- Exact next action: user review, then commit and deploy only on request.
+- Deployed: commit 5b7295a, Worker version 8fa189f6-77de-4793-b34c-e1bc0dffae7e; production pages verified.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
