@@ -328,15 +328,15 @@ The chrome refinement removes the customer-visible summary contract version whil
 - Deployed: commits 6fa6669 and b54138a, Worker version efaa2574-db70-4a7a-862d-f91ecde093e3; production /dashboard verified.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
 
-## 2026-12-08 - Dashboard typography pass after the 21-page audit (deployed with the nine-item slice, code not committed)
+## 2026-12-08 - Dashboard typography pass after the 21-page audit (deployed with the nine-item slice, commit 9e17bac)
 
 - Audit (authenticated production, Chrome, 1280): 16 type sizes on Overview, text down to 8px, three heading styles, headings breaking between "QAR" and the amount, stat figures wrapping, Branches table money truncated with "…", overlapping table headers, run-together Evidence Inbox text, lowercase tab titles.
 - Decision (user, 2026-12-08): demo-mode sample figures stay as they are, without a sample-data label. Only typography was changed.
 - Changes: one page title (30.72px/800, muted second sentence 500, balanced wrapping) and one eyebrow (12.5px/600, "Section · Page") on every page family; `keepAmountsTogether` wraps each currency amount in a no-wrap span (`.ps-nowrap`) in headings, leaving the text unchanged; stat-tile figures scale with the tile and never wrap; platform table headers 11.5px/600 without uppercase; tables with 6-7 columns get a 760px minimum width so money scrolls instead of truncating; no text below 11px (Overview captions, inline-styled Order Automation / Promotions / Evidence text); Order Automation and Promotions figures use weight 800; Evidence Inbox empty-state lines separated and its eyebrow no longer uppercase; browser tab titles use the sidebar page name.
-- Deployed as Worker version 8dede082-0641-4683-883f-907ffc810be8 (first deploy dd3beeeb-4c61-4b50-8410-39993af6ea69 before the trend add-up check). The code commit was refused by the permission check because only a deploy was requested, so the deployed code is uncommitted in the working tree.
-- Exact next action: commit and push the dashboard code on the user's request; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+- Deployed as Worker version 8dede082-0641-4683-883f-907ffc810be8 (first deploy dd3beeeb-4c61-4b50-8410-39993af6ea69 before the trend add-up check). The code was then committed as 9e17bac and pushed to origin/main on the user's request; it matches the deployed version.
+- Exact next action: fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
 
-## 2026-12-08 - Dashboard gaps from the audit: nine items (deployed, code not committed)
+## 2026-12-08 - Dashboard gaps from the audit: nine items (deployed, commit 9e17bac)
 
 User request: fix the nine gaps found in the authenticated audit; do not deploy yet; demo sample figures stay unlabelled and unchanged.
 
@@ -349,5 +349,5 @@ User request: fix the nine gaps found in the authenticated audit; do not deploy 
 - 7 Notifications: bell with unread count listing decisions, agent actions (demo AI Store Manager feed) and missing data; opening marks them read.
 - 8 Trends: Overview Gross sales, Net revenue and (only with complete costs) Contribution margin tiles show a day-by-day line from the existing `profitability_trends` endpoint, only when orders are verified in one currency and the days add up (within 1%) to the period's gross sales, net revenue and orders. The first deploy showed the account's few real orders (at most QAR 402 a day) under the fixed demo totals; the add-up check withholds that, so the demo workspace shows no line.
 - 9 Layout: "What changed?" shows the comparison window and previous-versus-current bars; the Branch table drops the Variance column (it repeated one batch-level payout difference on every branch) and shows Revenue/Orders only when a branch has a value, so the demo table no longer shows QAR 0 or scrolls sideways on desktop; the scope pills drop a label that repeats the one before it ("Naija Restaurant | Naija Restaurant"). The role chip left the top bar (still in the sidebar) to make room for search.
-- Deployed as Worker version 8dede082-0641-4683-883f-907ffc810be8 (first deploy dd3beeeb-4c61-4b50-8410-39993af6ea69 before the trend add-up check). The code commit was refused by the permission check because only a deploy was requested, so the deployed code is uncommitted in the working tree.
-- Exact next action: commit and push the dashboard code on the user's request; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+- Deployed as Worker version 8dede082-0641-4683-883f-907ffc810be8 (first deploy dd3beeeb-4c61-4b50-8410-39993af6ea69 before the trend add-up check). The code was then committed as 9e17bac and pushed to origin/main on the user's request; it matches the deployed version.
+- Exact next action: fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.

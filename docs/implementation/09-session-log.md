@@ -2550,3 +2550,8 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - Production (authenticated, Chrome): Orders and Overview both show Confidence 98% and Priority 6; scope "Naija Restaurant | Qatar · 2 branches | 3 connected channels"; Search, Custom period, bell "Notifications, 14 new", table search and "Export orders" present; Overview branch table Branch|Contribution|Margin with no sideways scroll; no sparklines; page overflow -4. A reload during the switchover failed once on a previous-build asset and loaded after a fresh navigation.
 - Code commit and push were refused by the permission check (deploy only was requested); the deployed code is uncommitted.
 - Exact next action: commit and push the dashboard code on the user's request; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Dashboard gaps code committed
+
+- Commit 9e17bac (dashboard code for the typography pass and nine gaps) pushed to origin/main (d7e927a..9e17bac) with docs commit ab21d7a. `git status --short src scripts docs`: clean, so the commit matches deployed Worker version 8dede082-0641-4683-883f-907ffc810be8.
+- Exact next action: fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
