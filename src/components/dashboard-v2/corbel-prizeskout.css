@@ -983,3 +983,6 @@
 /* Page heading: the conclusion is heavy, its muted explanation stays regular (as in Halden's title and subtitle). */
 .cb.ps-v2-root .ps-v2-page-heading h1 .ps-v2-muted { font-weight: 500; letter-spacing: -0.015em; }
 .cb.ps-v2-root .ps-v2-page-heading h1 { font-size: clamp(24px, 2.15vw, 30.72px) !important; letter-spacing: -0.035em !important; }
+/* Headline figures scale with their card so heavy Manrope digits never wrap. */
+.cb .ps-v2-metric-grid > div { container-type: inline-size; }
+.cb.ps-v2-root .ps-v2-metric-grid strong { font-size: clamp(17px, 12.5cqi, 26px) !important; white-space: nowrap; }
