@@ -30,6 +30,9 @@ import logo from "@/assets/prizeskout-dashboard-logo.png";
 import { useDashboardV2Context } from "./useDashboardV2Context";
 import { setDashboardV2Period, useDashboardV2Period } from "./useDashboardV2Period";
 import "./dashboard-v2.css";
+import "@fontsource-variable/urbanist";
+import "./corbel.css";
+import "./corbel-prizeskout.css";
 
 type NavItem = {
   label: string;
@@ -336,7 +339,17 @@ export function DashboardV2Shell({
   }, []);
 
   return (
-    <div className="ps-v2-root" data-sidebar-collapsed={sidebarCollapsed}>
+    <div
+      className="ps-v2-root cb"
+      data-palette="mono"
+      data-theme="light"
+      data-sidebar-collapsed={sidebarCollapsed}
+    >
+      <div className="cb-mesh" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <a className="ps-v2-skip" href="#dashboard-v2-content">
         Skip to dashboard content
       </a>

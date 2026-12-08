@@ -2376,3 +2376,26 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - A clean production browser opened `/dashboard`, displayed `Restoring your PrizeSkout workspace…`, redirected to `/access`, and produced no browser errors. It did not display an empty or unscoped financial dashboard.
 - `https://prizeskout.qa/`, `/access`, `/dashboard`, and `https://app.prizeskout.qa/` returned HTTP 200.
 - Exact next action: obtain a fresh merchant sign-in and continue the authenticated non-Zid/Salla route audit. The expired browser cannot prove authenticated recovery, and no merchant identity may be inferred or fabricated.
+
+## 2026-12-07 - Corbel visual system for the dashboard (local, not deployed)
+
+### Slice
+
+- At the user's direction, adopted the Corbel design language (21st.dev, "Corbel — Sales Analytics Dashboard" by Code and Chill) for the dashboard. The component prompt was copied from 21st.dev; Corbel's style block is kept verbatim in `src/components/dashboard-v2/corbel.css`.
+- Presentation only. `src/components/dashboard-v2/corbel-prizeskout.css` maps the existing Dashboard V2, platform-demo and reference-demo markup onto Corbel tokens (mono palette, Urbanist, 22px glass panes, ink pill navigation and buttons, four-tone KPI tiles, hatched profit-bridge bars, ink callouts, sentence-case labels). Status colours keep their meaning.
+- `DashboardV2Shell.tsx` imports the two stylesheets and `@fontsource-variable/urbanist`, adds `cb` + `data-palette="mono"` + `data-theme="light"` to the shell root, and renders Corbel's background mesh.
+- No route, page structure, table, figure, demo data, financial definition, workflow, approval boundary, connector, Zid integration or Salla integration changed. Corbel's own demo component, demo data and `motion` dependency were not added.
+
+### Verification commands and exact outcomes
+
+- `npm run typecheck` - passed.
+- `npm run build` - passed; only existing chunk-size warnings.
+- `npm run verify-dashboard-reference-demo` - passed at 1440, 390, 375 and 844 widths: exact key values, complete sections, interactions, no API writes, no page errors.
+- Authenticated production pages (Overview, Priority Centre, Order Automation, Profit Intelligence) were previewed in the user's browser by injecting the stylesheet client-side only; nothing was deployed or written.
+- Zid and Salla contract checks were not run: no related code changed.
+
+### Changed files and exact next action
+
+- Added `src/components/dashboard-v2/corbel.css`, `src/components/dashboard-v2/corbel-prizeskout.css`; changed `src/components/dashboard-v2/DashboardV2Shell.tsx`, `package.json`, `package-lock.json`, and continuity records.
+- Known gap: inline-styled toggles on Promotions keep their green on-state.
+- Exact next action: user review of the Corbel dashboard, then commit, push and deploy only on the user's explicit request.

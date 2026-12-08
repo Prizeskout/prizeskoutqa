@@ -248,3 +248,9 @@ The chrome refinement removes the customer-visible summary contract version whil
 - `npm run typecheck`, `npm run build`, and `npm run verify-dashboard-reference-demo` pass. The route matrix covers 1440, 390, 375, and 844 widths with exact values, complete sections, interactions, no writes, no browser errors, and no hydration mismatch.
 - Commit `bd60c7f` is pushed and deployed as Worker `627c0ebf-0227-4eab-8a58-0c4990c545a7`. A clean production browser opened `/dashboard`, displayed the bounded recovery state, redirected to `/access`, and produced no browser errors. Apex, access, dashboard, and app routes returned HTTP 200.
 - Exact next action: obtain a fresh merchant sign-in and continue authenticated route-by-route verification outside Zid and Salla. Do not infer that session recovery from a valid Supabase session is production-proven from the expired-session check.
+
+## 2026-12-07 - Corbel visual system (local, uncommitted)
+
+- Dashboard V2 now renders in the Corbel design language through `corbel.css` (verbatim tokens) and `corbel-prizeskout.css` (mappings), loaded by `DashboardV2Shell.tsx`. Presentation only; demo data, structure and financial workflows are unchanged.
+- Typecheck, build and `verify-dashboard-reference-demo` (1440/390/375/844) pass. Not committed or deployed.
+- Exact next action: user review, then commit and deploy only when the user asks.
