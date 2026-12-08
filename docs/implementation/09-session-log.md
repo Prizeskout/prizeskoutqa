@@ -2399,3 +2399,12 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - Added `src/components/dashboard-v2/corbel.css`, `src/components/dashboard-v2/corbel-prizeskout.css`; changed `src/components/dashboard-v2/DashboardV2Shell.tsx`, `package.json`, `package-lock.json`, and continuity records.
 - Known gap: inline-styled toggles on Promotions keep their green on-state.
 - Exact next action: user review of the Corbel dashboard, then commit, push and deploy only on the user's explicit request.
+
+## 2026-12-07 - Corbel dashboard deployment
+
+- At the user's explicit request ("Commit and deploy"), commit `9964030` (`feat: restyle the dashboard in the Corbel design language`) was pushed to `origin/main`.
+- `npx wrangler deploy --config dist/server/wrangler.json` - failed: `Authentication error [code: 10000]` (expired Wrangler OAuth login). No manual Worker version was created.
+- GitHub check `Workers Builds: prizeskoutqa` on `9964030` - completed, success (about 100 s). The Cloudflare Git integration deployed the build.
+- GitHub Vercel status - failure; it already failed on `279fa98`, so it is not caused by this change.
+- Authenticated production `https://prizeskout.qa/dashboard` reloaded in the user's browser: `.ps-v2-root` class `ps-v2-root cb`, `.cb-mesh` present, `--cb-bg` = `#efefed`, font `"Urbanist Variable", Urbanist, ...`. Overview renders the Corbel shell with the same values as before.
+- Exact next action: re-run `npx wrangler login` before any future manual deploy; continue the authenticated non-Zid/Salla route audit; address the Promotions inline toggle colour if the user wants it.
