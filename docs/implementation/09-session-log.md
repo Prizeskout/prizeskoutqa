@@ -2457,3 +2457,10 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `npm run verify-dashboard-v2-ui`: fails at line 305 waiting for an Audit Log *heading* "See what changed, when it changed, and where it came from." that renders as a paragraph; fails identically with this change stashed (pre-existing). Its Overview reconciliation assertion (line 195) passed.
 - Local Playwright screenshots of the card with demo data at 1440 and 390: no page errors, no horizontal overflow.
 - Exact next action: user review, then commit and deploy only on request.
+
+## 2026-12-07 - Settlement reconciliation ledger deployed
+
+- Commit a008cd1 pushed to origin/main. `npm run build`: passed.
+- `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 700547ee-7243-4c0c-9578-43a7a04e681e.
+- Production `/dashboard` (authenticated, Chrome): `.ps-v2-ledger` present, old `.ps-v2-variance-summary` absent, rows 84,920 / 82,410 / -2,510 with breakdown 1,320 / 640 / 310 / 180 / 60, page overflow -4.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.

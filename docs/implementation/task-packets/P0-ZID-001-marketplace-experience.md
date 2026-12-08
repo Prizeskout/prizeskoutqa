@@ -276,8 +276,9 @@ The chrome refinement removes the customer-visible summary contract version whil
 - Production audit of 18 authenticated dashboard routes: Urbanist on all text, no forced uppercase, no horizontal page overflow.
 - Exact next action: continue the authenticated non-Zid/Salla route audit.
 
-## 2026-12-07 - Settlement reconciliation card as a statement ledger (local, uncommitted)
+## 2026-12-07 - Settlement reconciliation card as a statement ledger (deployed)
 
 - `DashboardV2Overview.tsx`: the card is now a `SettlementLedger` component: statement/finding/status header, expected, paid and a ruled variance total, then the finding's breakdown as ledger lines when every " · " segment of `explanation` parses as "label CCY amount" (otherwise the explanation is shown as text). Removed the decorative flow pill, arrow, hard-coded 53% bar and warning banner. The unallocated-order boundary sentence is kept verbatim. Data, allocation logic and demo values unchanged.
 - Styles appended to `corbel-prizeskout.css`.
-- Exact next action: user review of the card, then commit and deploy only on request.
+- Deployed: commit a008cd1, Worker version 700547ee-7243-4c0c-9578-43a7a04e681e; production /dashboard verified.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
