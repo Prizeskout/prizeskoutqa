@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { Bot, Clock, FileCheck2, ServerCog, User } from "lucide-react";
+import { Bot, Check, Clock, FileCheck2, Minus, ServerCog, User } from "lucide-react";
 import "./platform-reference-sections.css";
 
 /* Sections adapted from 21st.dev Code and Chill pieces (Money River, Halden,
@@ -191,33 +191,47 @@ export function MoneyRiver({ bars, height = 320 }: { bars: ReadonlyArray<Bar>; h
   );
 }
 
-/* ── Decision board: the Priority Centre queue as a pipeline ────────────── */
+/* ── Board: grouped rows as a pipeline (Halden) ────────────────────────── */
 
 type Row = ReadonlyArray<string>;
 
-const toneOf = (value: string) =>
-  value === "Critical" ? "negative" : value === "Opportunity" ? "positive" : value === "Needs review" ? "warning" : "neutral";
-
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+export function initials(name: string) {
+  return name.split(/\s+/).filter((p) => /^[A-Za-z]/.test(p)).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "·";
 }
+
+export type BoardFields = {
+  group: number;
+  title: number;
+  eyebrow?: number;
+  value?: number;
+  valueLabel?: string;
+  note?: number;
+  owner?: number;
+  age?: number;
+  foot?: ReadonlyArray<readonly [number, string?]>;
+};
 
 export function DecisionBoard({
   rows,
-  groupBy,
+  fields,
+  toneFor,
   onOpen,
+  label = "Board",
 }: {
   rows: ReadonlyArray<Row>;
-  groupBy: number;
+  fields: BoardFields;
+  toneFor: (value: string) => string;
   onOpen: (index: number) => void;
+  label?: string;
 }) {
-  const groups = [...new Set(rows.map((r) => r[groupBy] ?? "—"))];
+  const f = fields;
+  const groups = [...new Set(rows.map((r) => r[f.group] ?? "—"))];
   return (
-    <div className="ps-board" role="list" aria-label="Decision board">
+    <div className="ps-board" role="list" aria-label={label} style={{ ["--cols" as string]: groups.length }}>
       {groups.map((group) => {
-        const items = rows.map((row, index) => ({ row, index })).filter(({ row }) => row[groupBy] === group);
+        const items = rows.map((row, index) => ({ row, index })).filter(({ row }) => row[f.group] === group);
         return (
-          <section key={group} className="ps-board-col" data-board-tone={toneOf(group)} role="listitem" aria-label={`${group}, ${items.length} items`}>
+          <section key={group} className="ps-board-col" data-board-tone={toneFor(group)} role="listitem" aria-label={`${group}, ${items.length} items`}>
             <header>
               <i aria-hidden="true" />
               <h3>{group}</h3>
@@ -226,13 +240,24 @@ export function DecisionBoard({
             <div>
               {items.map(({ row, index }) => (
                 <button key={index} type="button" className="ps-board-card" onClick={() => onOpen(index)}>
-                  <small>{row[3]}</small>
-                  <strong>{row[0]}</strong>
-                  <b>{row[2]}</b>
+                  {f.eyebrow != null && <small>{row[f.eyebrow]}</small>}
+                  <strong>{row[f.title]}</strong>
+                  {f.value != null && (
+                    <b>
+                      {row[f.value]}
+                      {f.valueLabel && <em>{f.valueLabel}</em>}
+                    </b>
+                  )}
+                  {f.note != null && <p>{row[f.note]}</p>}
                   <footer>
-                    <span className="ps-board-avatar" aria-hidden="true">{initials(row[4] ?? "")}</span>
-                    <span>{row[4]}</span>
-                    <span className="ps-board-age"><Clock size={13} aria-hidden="true" /> {row[5]}</span>
+                    {f.owner != null && (
+                      <>
+                        <span className="ps-board-avatar" aria-hidden="true">{initials(row[f.owner] ?? "")}</span>
+                        <span>{row[f.owner]}</span>
+                      </>
+                    )}
+                    {f.foot?.map(([i, name]) => <span key={i}>{name ? `${name} ${row[i]}` : row[i]}</span>)}
+                    {f.age != null && <span className="ps-board-age"><Clock size={13} aria-hidden="true" /> {row[f.age]}</span>}
                   </footer>
                 </button>
               ))}
@@ -311,5 +336,348 @@ export function Timeline({ items }: { items: ReadonlyArray<TimelineItem> }) {
         </section>
       ))}
     </div>
+  );
+}
+
+/* ── Paired bars: two measures per subject on one axis (vizcn Paired Bars) ─ */
+
+export function PairedBars({
+  rows,
+  label,
+  a,
+  b,
+  aLabel,
+  bLabel,
+  extra,
+  parse,
+}: {
+  rows: ReadonlyArray<Row>;
+  label: number;
+  a: number;
+  b: number;
+  aLabel: string;
+  bLabel: string;
+  extra?: { index: number; label: string };
+  parse: (value: string) => number;
+}) {
+  const values = rows.flatMap((r) => [parse(r[a] ?? ""), parse(r[b] ?? "")]).filter((v) => Number.isFinite(v));
+  const max = Math.max(1, ...values);
+  const pct = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+  return (
+    <div className="ps-paired">
+      <div className="ps-paired-legend" aria-hidden="true">
+        <span><i data-k="a" /> {aLabel}</span>
+        <span><i data-k="b" /> {bLabel}</span>
+      </div>
+      {rows.map((row, i) => (
+        <section key={`${row[label]}-${i}`} className="ps-paired-group">
+          <h3>
+            {row[label]}
+            {extra && <em>{extra.label} {row[extra.index]}</em>}
+          </h3>
+          {([[a, aLabel, "a"], [b, bLabel, "b"]] as const).map(([index, name, key]) => (
+            <div key={key} className="ps-paired-row" title={`${row[label]} · ${name} · ${row[index]}`}>
+              <span>{name}</span>
+              <i><b data-k={key} style={{ width: pct(parse(row[index] ?? "")) }} /></i>
+              <strong>{row[index]}</strong>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ── Payout steps: expected → statement → bank (Steps) ─────────────────── */
+
+type Cols = ReadonlyArray<ReadonlyArray<unknown>>;
+const colName = (cols: Cols, i: number) => String(cols[i]?.[0] ?? "");
+
+export function PayoutSteps({
+  rows,
+  cols,
+  toneFor,
+  onOpen,
+}: {
+  rows: ReadonlyArray<Row>;
+  cols: Cols;
+  toneFor: (value: string) => string;
+  onOpen: (index: number) => void;
+}) {
+  const stages = [3, 4, 5];
+  return (
+    <div className="ps-steps-list">
+      {rows.map((row, index) => (
+        <button key={`${row[0]}-${index}`} type="button" className="ps-steps-card" onClick={() => onOpen(index)}>
+          <header>
+            <div>
+              <strong>{row[0]}</strong>
+              <small>{row[1]} · {row[2]}</small>
+            </div>
+            <span className="ps-tl-chip" data-tl-tone={toneFor(row[7] ?? "")}>{row[7]}</span>
+          </header>
+          <ol className="ps-steps">
+            {stages.map((col, k) => {
+              const state = k === 0 || row[col] === row[stages[0]!] ? "done" : "differs";
+              return (
+                <li key={col} data-state={state}>
+                  <span className="ps-steps-dot" aria-hidden="true">{state === "differs" ? "!" : k + 1}</span>
+                  <span className="ps-steps-text">
+                    <small>{colName(cols, col)}</small>
+                    <strong>{row[col]}</strong>
+                    {state === "differs" && <span className="sr-only">differs from the expected amount</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <footer>
+            <span>{colName(cols, 6) || "Variance"}</span>
+            <strong data-zero={/^(QAR\s*)?0$/.test(row[6] ?? "") || undefined}>{row[6]}</strong>
+          </footer>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ── Integration hub: connections wired to PrizeSkout (Integration Card) ─ */
+
+export function IntegrationHub({
+  rows,
+  onOpen,
+}: {
+  rows: ReadonlyArray<Row>;
+  onOpen: (index: number) => void;
+}) {
+  const half = Math.ceil(rows.length / 2);
+  const sides = [rows.slice(0, half), rows.slice(half)];
+  const ROW = 64;
+  const H = Math.max(half, rows.length - half) * ROW;
+  const state = (row: Row) =>
+    row[6] === "Healthy" ? "healthy" : row[6] === "Degraded" ? "degraded" : "pending";
+  const live = (row: Row) => row[2] === "Connected" || row[2] === "Pilot";
+  return (
+    <div className="ps-hub" style={{ height: H }}>
+      <svg className="ps-hub-wires" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true">
+        {sides.map((side, s) =>
+          side.map((row, i) => {
+            const y = ROW * i + ROW / 2 + (H - side.length * ROW) / 2;
+            const x1 = s === 0 ? 30 : 70;
+            const x2 = s === 0 ? 43 : 57;
+            const mx = (x1 + x2) / 2;
+            const d = `M${x1},${y} C${mx},${y} ${mx},${H / 2} ${x2},${H / 2}`;
+            return (
+              <g key={`${s}-${i}`} data-state={state(row)}>
+                <path d={d} className="ps-hub-track" vectorEffect="non-scaling-stroke" data-live={live(row) || undefined} />
+                {live(row) && <path d={d} className="ps-hub-pulse" vectorEffect="non-scaling-stroke" style={{ animationDelay: `${(i + s) * 0.45}s` }} />}
+              </g>
+            );
+          }),
+        )}
+      </svg>
+      {sides.map((side, s) => (
+        <div key={s} className="ps-hub-side" data-side={s === 0 ? "left" : "right"}>
+          {side.map((row, i) => (
+            <button key={row[0]} type="button" className="ps-hub-node" data-state={state(row)} onClick={() => onOpen(s === 0 ? i : half + i)}>
+              <span className="ps-hub-mark" aria-hidden="true">{initials(row[0] ?? "")}</span>
+              <span className="ps-hub-name">
+                <strong>{row[0]}</strong>
+                <small>{row[1]} · {row[2]}</small>
+              </span>
+              <i title={row[6]} aria-label={row[6]} />
+            </button>
+          ))}
+        </div>
+      ))}
+      <div className="ps-hub-core" aria-hidden="true">
+        <span>PS</span>
+        <small>PrizeSkout</small>
+      </div>
+    </div>
+  );
+}
+
+/* ── Members: people with role, scope and status (Members Table Block) ──── */
+
+export function MemberList({
+  rows,
+  toneFor,
+  onOpen,
+}: {
+  rows: ReadonlyArray<Row>;
+  toneFor: (value: string) => string;
+  onOpen: (index: number) => void;
+}) {
+  const invited = rows.filter((r) => r[5] === "Invited").length;
+  return (
+    <div className="ps-members">
+      <div className="ps-members-bar">
+        <strong>Members</strong>
+        <span>{rows.length - invited} active{invited ? ` · ${invited} invited` : ""}</span>
+      </div>
+      <ul>
+        {rows.map((row, index) => (
+          <li key={`${row[0]}-${index}`}>
+            <button type="button" onClick={() => onOpen(index)}>
+              <span className="ps-board-avatar" data-invited={row[5] === "Invited" || undefined} aria-hidden="true">{initials(row[0] ?? "")}</span>
+              <span className="ps-members-who">
+                <strong>{row[0]}</strong>
+                <small>{row[2]} · {row[3]}</small>
+              </span>
+              <span className="ps-members-role">{row[1]}</span>
+              <span className="ps-members-seen">{row[4]}</span>
+              <span className="ps-tl-chip" data-tl-tone={toneFor(row[5] ?? "")}>{row[5]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ── Permission matrix: roles as columns, spotlight on hover (Spotlight) ─ */
+
+export function PermissionMatrix({ rows, cols }: { rows: ReadonlyArray<Row>; cols: Cols }) {
+  const [spot, setSpot] = useState<number | null>(null);
+  const perms = cols.slice(1).map((c) => String(c[0]));
+  return (
+    <div className="ps-matrix-scroll">
+      <table className="ps-matrix" onMouseLeave={() => setSpot(null)}>
+        <thead>
+          <tr>
+            <th scope="col"><span className="sr-only">Permission</span></th>
+            {rows.map((row, r) => (
+              <th key={row[0]} scope="col" data-spot={spot === r || undefined} onMouseEnter={() => setSpot(r)}>
+                <button type="button" onFocus={() => setSpot(r)} onClick={() => setSpot(spot === r ? null : r)} aria-pressed={spot === r}>
+                  {row[0]}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {perms.map((perm, p) => (
+            <tr key={perm}>
+              <th scope="row">{perm}</th>
+              {rows.map((row, r) => {
+                const v = row[p + 1] ?? "";
+                return (
+                  <td key={r} data-spot={spot === r || undefined} onMouseEnter={() => setSpot(r)}>
+                    {v === "✓" ? (
+                      <span className="ps-matrix-yes"><Check size={14} aria-hidden="true" /><span className="sr-only">Allowed</span></span>
+                    ) : v === "—" ? (
+                      <span className="ps-matrix-no"><Minus size={14} aria-hidden="true" /><span className="sr-only">Not allowed</span></span>
+                    ) : (
+                      <span className="ps-matrix-part">{v}</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ── Card grid: one card per record (Vessa cards) ───────────────────────── */
+
+export type CardFields = {
+  title: number;
+  eyebrow?: number;
+  badge?: number;
+  value?: number;
+  chips?: number;
+  meta?: number[];
+  status?: number;
+  mono?: boolean;
+};
+
+export function CardGrid({
+  rows,
+  cols,
+  fields,
+  toneFor,
+  onOpen,
+  action,
+  onAction,
+}: {
+  rows: ReadonlyArray<Row>;
+  cols: Cols;
+  fields: CardFields;
+  toneFor: (value: string) => string;
+  onOpen: (index: number) => void;
+  action?: string;
+  onAction?: (message: string) => void;
+}) {
+  const f = fields;
+  return (
+    <div className="ps-cards">
+      {rows.map((row, index) => (
+        <div key={`${row[f.title]}-${index}`} className="ps-card">
+          <button type="button" className="ps-card-main" onClick={() => onOpen(index)}>
+            {(f.eyebrow != null || f.badge != null) && (
+              <header>
+                {f.eyebrow != null && <small>{row[f.eyebrow]}</small>}
+                {f.badge != null && <span className="ps-card-badge">{row[f.badge]}</span>}
+              </header>
+            )}
+            <strong data-mono={f.mono || undefined}>{row[f.title]}</strong>
+            {f.value != null && <b>{row[f.value]} <em>{colName(cols, f.value)}</em></b>}
+            {f.chips != null && (
+              <span className="ps-card-chips">
+                {(row[f.chips] ?? "").split(" · ").map((chip) => <span key={chip}>{chip}</span>)}
+              </span>
+            )}
+            {f.meta && (
+              <dl>
+                {f.meta.map((i) => (
+                  <div key={i}><dt>{colName(cols, i)}</dt><dd>{row[i]}</dd></div>
+                ))}
+              </dl>
+            )}
+          </button>
+          {(f.status != null || action) && (
+            <footer>
+              {f.status != null && <span className="ps-tl-chip" data-tl-tone={toneFor(row[f.status] ?? "")}>{row[f.status]}</span>}
+              {action && onAction && (
+                <button type="button" className="ps-card-action" onClick={() => onAction(`${action} · ${row[f.title]}`)}>{action}</button>
+              )}
+            </footer>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── Order list: one line per order with a margin meter (Vessa orders) ─── */
+
+export function OrderList({ rows, onOpen }: { rows: ReadonlyArray<Row>; onOpen: (index: number) => void }) {
+  return (
+    <ul className="ps-orders">
+      {rows.map((row, index) => {
+        const margin = Number.parseFloat((row[9] ?? "").replace("−", "-"));
+        return (
+          <li key={`${row[0]}-${index}`}>
+            <button type="button" onClick={() => onOpen(index)}>
+              <span className="ps-orders-id">
+                <strong>{row[0]}</strong>
+                <small>{row[2]} · {row[3]}</small>
+              </span>
+              <span className="ps-orders-channel">{row[1]}</span>
+              <span className="ps-orders-num"><small>Gross</small>{row[4]}</span>
+              <span className="ps-orders-num"><small>Contribution</small>{row[8]}</span>
+              <span className="ps-orders-margin" data-low={(Number.isFinite(margin) && margin < 15) || undefined}>
+                <i><b style={{ width: `${Number.isFinite(margin) ? Math.max(0, Math.min(100, margin)) : 0}%` }} /></i>
+                <strong>{row[9]}</strong>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

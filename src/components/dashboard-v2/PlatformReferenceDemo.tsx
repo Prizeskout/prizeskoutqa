@@ -5,7 +5,20 @@ import type {
   DashboardV2PlatformDemoScreen,
 } from "@/server/core/dashboard-v2-platform-demo";
 import "./platform-reference-demo.css";
-import { DecisionBoard, MoneyRiver, Timeline } from "./PlatformReferenceSections";
+import {
+  CardGrid,
+  DecisionBoard,
+  IntegrationHub,
+  MemberList,
+  MoneyRiver,
+  OrderList,
+  PairedBars,
+  PayoutSteps,
+  PermissionMatrix,
+  Timeline,
+  type BoardFields,
+  type CardFields,
+} from "./PlatformReferenceSections";
 
 export const platformReferenceChrome = {
   confidenceLabel: "98%",
@@ -105,6 +118,24 @@ function sortable(value: string) {
   return number;
 }
 
+/* Alternative views per table panel, adapted from 21st.dev sections. The
+   table stays one click away; every view renders the panel's own strings. */
+const ALT_VIEWS: Record<string, string> = {
+  pq: "Board", lt: "Board", mt: "Board", at: "Timeline", it: "Hub", st: "Cycles",
+  au: "Members", ar: "Matrix", rt: "Cards", ak: "Cards", wh: "Cards", sb: "Cards", ot: "List",
+};
+const BOARD_FIELDS: Record<string, BoardFields> = {
+  pq: { group: 1, title: 0, eyebrow: 3, value: 2, owner: 4, age: 5 },
+  lt: { group: 5, title: 0, eyebrow: 3, value: 1, foot: [[2], [4, "Confidence"]] },
+  mt: { group: 1, title: 0, value: 7, valueLabel: "Talabat margin", note: 9, foot: [[8, "Orders"]] },
+};
+const CARD_FIELDS: Record<string, CardFields> = {
+  rt: { title: 0, eyebrow: 1, badge: 3, meta: [2, 4], status: 5 },
+  ak: { title: 0, badge: 1, chips: 2, meta: [3] },
+  wh: { title: 0, value: 1, status: 2, mono: true },
+  sb: { title: 0, eyebrow: 3, chips: 4, meta: [1, 2], status: 5 },
+};
+
 function Table({
   panel,
   onPreview,
@@ -115,7 +146,7 @@ function Table({
   const [filter, setFilter] = useState("All");
   const [sort, setSort] = useState<{ column: number; direction: 1 | -1 } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  const altView = panel.id === "pq" ? "Board" : panel.id === "at" ? "Timeline" : null;
+  const altView = ALT_VIEWS[panel.id] ?? null;
   const [view, setView] = useState<string>(altView ?? "Table");
   const options = panel.filter == null
     ? []
@@ -149,8 +180,36 @@ function Table({
           ))}
         </div>
       )}
-      {view === "Board" && panel.filter != null && (
-        <DecisionBoard rows={panel.rows} groupBy={panel.filter} onOpen={setSelected} />
+      {panel.id === "ct" && (
+        <PairedBars
+          rows={panel.rows}
+          label={0}
+          a={1}
+          b={7}
+          aLabel="Revenue"
+          bLabel="Contribution"
+          extra={{ index: 8, label: "Margin" }}
+          parse={(value) => Number(sortable(value))}
+        />
+      )}
+      {view === "Board" && BOARD_FIELDS[panel.id] && (
+        <DecisionBoard rows={panel.rows} fields={BOARD_FIELDS[panel.id]!} toneFor={tone} onOpen={setSelected} label={panel.title} />
+      )}
+      {view === "Hub" && <IntegrationHub rows={panel.rows} onOpen={setSelected} />}
+      {view === "Cycles" && <PayoutSteps rows={panel.rows} cols={panel.cols} toneFor={tone} onOpen={setSelected} />}
+      {view === "Members" && <MemberList rows={panel.rows} toneFor={tone} onOpen={setSelected} />}
+      {view === "Matrix" && <PermissionMatrix rows={panel.rows} cols={panel.cols} />}
+      {view === "List" && <OrderList rows={panel.rows} onOpen={setSelected} />}
+      {view === "Cards" && CARD_FIELDS[panel.id] && (
+        <CardGrid
+          rows={panel.rows}
+          cols={panel.cols}
+          fields={CARD_FIELDS[panel.id]!}
+          toneFor={tone}
+          onOpen={setSelected}
+          action={panel.id === "rt" ? panel.action : undefined}
+          onAction={onPreview}
+        />
       )}
       {view === "Timeline" && (
         <Timeline
