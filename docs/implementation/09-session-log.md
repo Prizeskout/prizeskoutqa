@@ -2510,3 +2510,19 @@ Run a controlled first-time install with an inbox whose delivery can be observed
 - `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 20e63aec-cd88-486f-9214-18d448ec3de4.
 - Production (authenticated, Chrome): /dashboard shows the Flow view by default with labels −284K −126K −42K −18K −517K −57.6K QAR 795.4K, Compare view with 5 channel groups, page overflow −4; /dashboard/integrations hub core reads "PrizeSkout".
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui; replace the hard-coded Overview "Daily contribution" sparkline with evidenced data or remove it.
+
+## 2026-12-08 - Overview hero sparkline replaced (local, not deployed)
+
+- Changed: `src/components/dashboard-v2/DashboardV2Overview.tsx`, `src/components/dashboard-v2/corbel-prizeskout.css`. No data or server changes.
+- `npx tsc --noEmit -p .`: passed. `npm run build`: passed.
+- `npm run verify-dashboard-reference-demo`, `verify-dashboard-v2-modules`, `verify-dashboard-v2-contract`: passed.
+- `npm run verify-dashboard-v2-ui`: passes the overview height check; fails only at the pre-existing line 305 Audit Log heading assertion.
+- Local Playwright with demo data: /dashboard at 1440 (height 2732px) and 390, no page errors, no horizontal overflow; hero shows This period QAR 795,420 and Previous period QAR 733,780.
+- Exact next action: user review, then commit and deploy only on request.
+
+## 2026-12-08 - Overview hero sparkline replacement deployed
+
+- Commit 86aa74d pushed to origin/main. `npm run build`: passed.
+- `XDG_CONFIG_HOME=C:/Users/DELL/.config-prizeskout npx wrangler deploy --config dist/server/wrangler.json`: Current Version ID 2a7be501-e322-4be8-9b52-8ee0c4040515.
+- Production /dashboard (authenticated, Chrome): no `.ps-v2-sparkline`; period bars "This period QAR 795,420" and "Previous period QAR 733,780"; money river still present; page overflow -4.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.

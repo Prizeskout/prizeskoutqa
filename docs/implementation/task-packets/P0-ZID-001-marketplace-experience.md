@@ -307,5 +307,13 @@ The chrome refinement removes the customer-visible summary contract version whil
 - Overview channel profitability gets a Compare / Table switch in its header; Compare shows revenue vs contribution paired bars from `by_channel`, with "Not calculated" kept when contribution is withheld.
 - Integrations hub core shows only "PrizeSkout" (the "PS" mark was removed).
 - Deployed: commit 2e4ab1f, Worker version 20e63aec-cd88-486f-9214-18d448ec3de4; production /dashboard and /dashboard/integrations verified.
-- Known gap: the Overview hero "Daily contribution" sparkline is a hard-coded path, not evidenced data (pre-existing).
+- Known gap (resolved 86aa74d): the Overview hero "Daily contribution" sparkline was a hard-coded path, not evidenced data.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui; replace or remove the hard-coded Overview sparkline.
+
+## 2026-12-08 - Overview hero sparkline replaced (deployed)
+
+- The Overview hero "Daily contribution" sparkline was a hard-coded SVG path, not data. The summary has no daily series, so no line is drawn.
+- It is replaced by `PeriodBars`: two bars, "This period" and "Previous period", from the summary's own `comparison.movements` contribution entry (current / previous). When that movement is absent only the evidence label shows.
+- No data, server code or demo data changed (`git diff -- src/server` empty).
+- Deployed: commit 86aa74d, Worker version 2a7be501-e322-4be8-9b52-8ee0c4040515; production /dashboard verified.
+- Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
