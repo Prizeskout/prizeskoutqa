@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ExportButton, pageTableSections } from "./DashboardV2Export";
 import { Bot, Check, Clipboard, Download, FileJson, LoaderCircle, Send } from "lucide-react";
 import { SettingsTabs } from "@/components/dashboard/settings/SettingsTabs";
 import { MerchantOperatingLoop } from "@/components/dashboard/MerchantOperatingLoop";
@@ -6,14 +7,15 @@ import { EvidenceLibrary } from "@/components/dashboard/evidence/EvidenceLibrary
 import { EvidenceMailboxSetup } from "@/components/dashboard/evidence/EvidenceMailboxSetup";
 import { EvidenceReviewWorkspace } from "@/components/dashboard/evidence/EvidenceReviewWorkspace";
 import { EvidenceSourceCoverage } from "@/components/dashboard/evidence/EvidenceSourceCoverage";
-import { DashboardV2Shell } from "./DashboardV2Shell";
+import { DashboardV2PageSkeleton, DashboardV2Shell } from "./DashboardV2Shell";
 import { buildDashboardV2ChromeData } from "./dashboard-v2-chrome";
 import { useDashboardV2Activity } from "./useDashboardV2Activity";
 import { useDashboardV2Context } from "./useDashboardV2Context";
 import { useDashboardV2Summary } from "./useDashboardV2Summary";
 import { useDashboardV2Modules } from "./useDashboardV2Modules";
-import { PlatformReferenceDemo, platformReferenceChrome } from "./PlatformReferenceDemo";
-import type { DashboardV2WorkspaceId } from "./DashboardV2Workspace";
+import { PlatformReferenceDemo } from "./PlatformReferenceDemo";
+import { keepAmountsTogether } from "./PlatformReferenceSections";
+import { dashboardV2WorkspaceEyebrow, type DashboardV2WorkspaceId } from "./DashboardV2Workspace";
 import type { DashboardV2PlatformDemoScreen } from "@/server/core/dashboard-v2-platform-demo";
 
 const money = (value: number | null | undefined, currency: string | null | undefined) =>
@@ -276,20 +278,13 @@ export function DashboardV2ProductWorkspace({ workspace }: { workspace: Dashboar
   if (!context || (context.demo_mode && !platformDemo)) {
     return (
       <DashboardV2Shell activePage={workspace} chromeData={chrome}>
-        <section className="ps-v2-card ps-v2-module-card" aria-live="polite">
-          <header>
-            <div>
-              <h2>Loading workspace</h2>
-              <p>Checking the authenticated merchant scope and available records.</p>
-            </div>
-          </header>
-        </section>
+        <DashboardV2PageSkeleton label="Loading workspace" />
       </DashboardV2Shell>
     );
   }
   if (context?.demo_mode && platformDemo && demoScreen) {
     return (
-      <DashboardV2Shell activePage={workspace} chromeData={platformReferenceChrome}>
+      <DashboardV2Shell activePage={workspace} chromeData={chrome}>
         <PlatformReferenceDemo screen={demoScreen} data={platformDemo} />
       </DashboardV2Shell>
     );
@@ -303,9 +298,10 @@ export function DashboardV2ProductWorkspace({ workspace }: { workspace: Dashboar
     <DashboardV2Shell activePage={workspace} chromeData={chrome}>
       <div className="ps-v2-page-heading">
         <div>
-          <p className="ps-v2-eyebrow">Workspace / {label}</p>
-          <h1>{title}</h1>
+          <p className="ps-v2-eyebrow">{dashboardV2WorkspaceEyebrow(workspace)}</p>
+          <h1>{keepAmountsTogether(title)}</h1>
         </div>
+        <ExportButton filename={`prizeskout-${workspace}`} sections={() => pageTableSections()} />
       </div>
       {workspace === "ai-copilot" && <Copilot />}
       {workspace === "store-manager" && (

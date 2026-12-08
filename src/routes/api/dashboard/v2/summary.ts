@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { verifyMerchantAccess } from "@/server/core/byok-connect";
 import { summarizeDashboardV2Evidence } from "@/server/core/dashboard-v2-summary";
 import { getDashboardStats } from "@/server/core/dashboard-stats";
+import { dashboardV2ComparisonEnd, parseDashboardV2Window } from "@/server/core/dashboard-v2-window";
 import { dashboardV2DemoSummary, isDashboardV2DemoWorkspace } from "@/server/core/dashboard-v2-demo-data";
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
@@ -22,10 +23,10 @@ export const Route = createFileRoute("/api/dashboard/v2/summary")({
           return json({ ok: true, summary: { ...dashboardV2DemoSummary, scope: { ...dashboardV2DemoSummary.scope, account_id: merchantId, merchant_id: merchantId } } });
         }
 
-        const requestedDays = Number(new URL(request.url).searchParams.get("days") ?? 30);
-        const days = Number.isFinite(requestedDays) ? Math.max(1, Math.min(366, Math.floor(requestedDays))) : 30;
+        const range = parseDashboardV2Window(new URL(request.url));
+        const days = range.days;
         const db = supabaseAdmin as any;
-        const previousEnd = new Date(); previousEnd.setUTCDate(previousEnd.getUTCDate() - days);
+        const previousEnd = dashboardV2ComparisonEnd(range);
         const [eventsResult, headsResult, agreementsResult, findingsResult, recoveryCasesResult, statsResult, previousStatsResult] = await Promise.all([
           db.from("ps_normalized_commerce_events")
             .select("id,event_kind,evidence_item_id,source_kind,source_provider,occurred_at,created_at,currency,evidence_strength")
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/api/dashboard/v2/summary")({
           db.from("ps_recovery_cases")
             .select("id,reconciliation_finding_id,status,claims_ready_amount,exception_amount,created_at")
             .eq("account_id", merchantId).order("created_at", { ascending: false }).limit(100),
-          getDashboardStats(merchantId, { days }).then((value) => ({ data: value, error: null })).catch((error: unknown) => ({ data: null, error })),
+          getDashboardStats(merchantId, { days, ...(range.end ? { endDate: range.end } : {}) }).then((value) => ({ data: value, error: null })).catch((error: unknown) => ({ data: null, error })),
           getDashboardStats(merchantId, { days, endDate: previousEnd }).then((value) => ({ data: value, error: null })).catch((error: unknown) => ({ data: null, error })),
         ]);
 
@@ -50,6 +51,8 @@ export const Route = createFileRoute("/api/dashboard/v2/summary")({
           accountId: merchantId,
           merchantId,
           days,
+          periodEnd: range.end,
+          compare: range.compare,
           events: eventsResult.data ?? [],
           currentEventIds: (headsResult.data ?? []).map((row: any) => String(row.current_event_id)),
           agreementMatches: agreementsResult.data ?? [],

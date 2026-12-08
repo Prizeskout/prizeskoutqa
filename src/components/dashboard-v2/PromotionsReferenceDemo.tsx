@@ -4,6 +4,7 @@
 import React, { Fragment } from "react";
 import { toast } from "sonner";
 import "./reference-demo.css";
+import { ExportButton } from "./DashboardV2Export";
 
 const F = (n) => Math.round(n).toLocaleString("en-US");
 const PL = {
@@ -647,6 +648,22 @@ export class PromotionsReferenceDemo extends React.Component {
             >
               {"Guardrails"}
             </a>
+            <ExportButton
+              filename="prizeskout-promotions"
+              className="ps-ref-export"
+              sections={() => [
+                {
+                  title: "Campaigns",
+                  header: ["Campaign", "Dates", "Platform", "Branches", "Discount", "Orders", "Revenue (QAR)", "Contribution (QAR)", "Margin before %", "Margin after %", "Health"],
+                  rows: C.map((c) => [c.name, c.dates, c.platform, c.branch, c.discount, c.orders, c.revenue, c.contrib, c.before, c.after, c.health]),
+                },
+                {
+                  title: "Guardrails",
+                  header: ["Guardrail", "Trigger", "Action", "Times triggered", "Last triggered"],
+                  rows: GR.map((g) => [g[0], g[1], g[2], g[3], g[4]]),
+                },
+              ]}
+            />
             {"\n        "}
             <a
               href={"#simulator"}

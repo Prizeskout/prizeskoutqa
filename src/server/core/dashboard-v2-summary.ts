@@ -224,6 +224,10 @@ export type DashboardV2SummaryInput = {
   merchantId: string;
   days?: number;
   now?: Date;
+  /** End of a chosen window (end of that UTC day). Records after it are left out. */
+  periodEnd?: Date | null;
+  /** Compare with the window just before this one (default) or the same window a year earlier. */
+  compare?: "previous" | "year";
   events: CommerceEvent[];
   currentEventIds?: string[];
   agreementMatches: AgreementMatch[];
@@ -300,6 +304,7 @@ function eventTruth(
   kinds: string[],
   periodStart: Date,
   available: boolean,
+  periodEnd: Date | null = null,
 ): DashboardV2Truth {
   if (!available) {
     return {
@@ -319,9 +324,13 @@ function eventTruth(
   const relevant = allRows.filter((row) => kinds.includes(String(row.event_kind ?? "")));
   const inPeriod = relevant.filter((row) => {
     const value = iso(row.occurred_at ?? row.created_at);
-    return value ? new Date(value) >= periodStart : false;
+    return value ? new Date(value) >= periodStart && (!periodEnd || new Date(value) <= periodEnd) : false;
   });
-  const rows = inPeriod.length ? inPeriod : relevant;
+  // A chosen window that ends in the past must not report records that arrived after it.
+  const rows = inPeriod.length ? inPeriod : periodEnd ? relevant.filter((row) => {
+    const value = iso(row.occurred_at ?? row.created_at);
+    return value ? new Date(value) <= periodEnd : false;
+  }) : relevant;
   const currencies = unique(rows.map((row) => row.currency?.toUpperCase()));
   const provenance = unique(rows.map((row) => {
     const kind = row.source_kind?.trim();
@@ -332,14 +341,14 @@ function eventTruth(
   const evidence = strongest(rows.map((row) => row.evidence_strength));
   const blockers: string[] = [];
 
-  if (!relevant.length) blockers.push(key === "receipt" ? "Receipt confirmation is optional and has not been provided." : `No ${key} evidence is retained.`);
-  if (relevant.length && !inPeriod.length) blockers.push(`The latest ${key} evidence predates the selected period.`);
+  if (!rows.length) blockers.push(key === "receipt" ? "Receipt confirmation is optional and has not been provided." : `No ${key} evidence is retained.`);
+  if (rows.length && !inPeriod.length) blockers.push(`The latest ${key} evidence predates the selected period.`);
   if (inPeriod.some((row) => !["strong", "confirmed"].includes(String(row.evidence_strength)))) blockers.push(`Some ${key} records have partial or insufficient evidence strength.`);
   if (inPeriod.length && !currencies.length) blockers.push(`The ${key} evidence does not prove a currency.`);
   if (currencies.length > 1) blockers.push(`The ${key} evidence contains multiple currencies and cannot be combined.`);
 
   let status: DashboardV2TruthStatus = "missing";
-  if (relevant.length && !inPeriod.length) status = "stale";
+  if (rows.length && !inPeriod.length) status = "stale";
   else if (inPeriod.length && (blockers.length || !["strong", "confirmed"].includes(String(evidence)))) status = "partial";
   else if (inPeriod.length) status = "verified";
 
@@ -357,7 +366,7 @@ function eventTruth(
   };
 }
 
-function contractTruth(matches: AgreementMatch[], periodStart: Date, available: boolean): DashboardV2Truth {
+function contractTruth(matches: AgreementMatch[], periodStart: Date, available: boolean, periodEnd: Date | null = null): DashboardV2Truth {
   const key: DashboardV2TruthKey = "contract";
   if (!available) {
     return { key, status: "unavailable", record_count: 0, strongest_evidence: null, observed_through: null, effective_from: null, effective_to: null, currencies: [], provenance: [], blockers: ["The approved agreement service could not be read."] };
@@ -365,7 +374,8 @@ function contractTruth(matches: AgreementMatch[], periodStart: Date, available: 
   const applicable = matches.filter((match) => {
     if (!["automatic", "confirmed"].includes(String(match.state)) || !match.contract_term_id) return false;
     const end = match.evidence_date_end ? new Date(`${match.evidence_date_end}T23:59:59.999Z`) : null;
-    return !end || end >= periodStart;
+    const start = match.evidence_date_start ? new Date(`${match.evidence_date_start}T00:00:00.000Z`) : null;
+    return (!end || end >= periodStart) && (!periodEnd || !start || start <= periodEnd);
   });
   const pending = matches.filter((match) => ["needs_confirmation", "no_match"].includes(String(match.state)));
   const blockers: string[] = [];
@@ -389,8 +399,14 @@ function contractTruth(matches: AgreementMatch[], periodStart: Date, available: 
 }
 
 export function summarizeDashboardV2Evidence(input: DashboardV2SummaryInput): DashboardV2Summary {
-  const now = input.now ?? new Date();
+  const periodEnd = input.periodEnd ?? null;
+  const now = periodEnd ?? input.now ?? new Date();
   const days = Math.max(1, Math.min(90, Math.floor(input.days ?? 30)));
+  const inWindow = (value: string | null | undefined) => {
+    if (!value) return false;
+    const date = new Date(value);
+    return date >= periodStart && (!periodEnd || date <= periodEnd);
+  };
   const periodStart = new Date(now);
   periodStart.setUTCDate(periodStart.getUTCDate() - (days - 1));
   periodStart.setUTCHours(0, 0, 0, 0);
@@ -398,10 +414,10 @@ export function summarizeDashboardV2Evidence(input: DashboardV2SummaryInput): Da
   const currentIds = new Set(input.currentEventIds ?? []);
   const events = currentIds.size ? input.events.filter((row) => row.id && currentIds.has(row.id)) : input.events;
 
-  const orders = eventTruth("orders", events, ["order_snapshot"], periodStart, availability.events);
-  const contract = contractTruth(input.agreementMatches, periodStart, availability.agreements);
-  const payout = eventTruth("payout", events, ["settlement_line", "payout_total"], periodStart, availability.events);
-  const receipt = eventTruth("receipt", events, ["receipt_confirmation"], periodStart, availability.events);
+  const orders = eventTruth("orders", events, ["order_snapshot"], periodStart, availability.events, periodEnd);
+  const contract = contractTruth(input.agreementMatches, periodStart, availability.agreements, periodEnd);
+  const payout = eventTruth("payout", events, ["settlement_line", "payout_total"], periodStart, availability.events, periodEnd);
+  const receipt = eventTruth("receipt", events, ["receipt_confirmation"], periodStart, availability.events, periodEnd);
   const truths = { orders, contract, payout, receipt };
   const currencies = unique([orders, contract, payout, receipt].flatMap((truth) => truth.currencies));
   if (currencies.length > 1) {
@@ -415,7 +431,7 @@ export function summarizeDashboardV2Evidence(input: DashboardV2SummaryInput): Da
     ? [...input.findings]
         .filter((finding) => {
           const createdAt = iso(finding.created_at);
-          return createdAt && new Date(createdAt) >= periodStart && finding.currency?.trim().toUpperCase() === currencies[0];
+          return createdAt && inWindow(createdAt) && finding.currency?.trim().toUpperCase() === currencies[0];
         })
         .sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")))[0]
     : undefined;
@@ -456,7 +472,7 @@ export function summarizeDashboardV2Evidence(input: DashboardV2SummaryInput): Da
   const orderMetricsReady = availability.economicTwin && Boolean(twin) && orders.status === "verified" && currencies.length === 1 && twinCurrency === currencies[0];
   const reconciliationMetricsReady = orderMetricsReady && conclusion.state === "ready_for_reconciliation";
   const findingCreatedAt = latestFinding ? iso(latestFinding.created_at) : null;
-  const findingInPeriod = findingCreatedAt ? new Date(findingCreatedAt) >= periodStart : false;
+  const findingInPeriod = findingCreatedAt ? inWindow(findingCreatedAt) : false;
   const findingCurrency = latestFinding?.currency.trim().toUpperCase() || null;
   const findingApplicable = Boolean(latestFinding && findingInPeriod && currencies.length === 1 && findingCurrency === currencies[0]);
   const conclusionState: DashboardV2Summary["reconciliation"]["state"] = !availability.findings
@@ -510,9 +526,12 @@ export function summarizeDashboardV2Evidence(input: DashboardV2SummaryInput): Da
     blockers: findingApplicable ? latestFinding?.blockers ?? [] : [availability.findings ? "No finding in the selected period matches the proven evidence currency." : "The retained finding service could not be read."],
     created_at: findingApplicable ? latestFinding?.created_at ?? null : null,
   };
-  const previousEnd = new Date(periodStart.getTime() - 1);
-  const previousStart = new Date(previousEnd);
-  previousStart.setUTCDate(previousStart.getUTCDate() - (days - 1));
+  const compareYear = input.compare === "year";
+  const previousEnd = compareYear ? new Date(now) : new Date(periodStart.getTime() - 1);
+  if (compareYear) previousEnd.setUTCFullYear(previousEnd.getUTCFullYear() - 1);
+  const previousStart = compareYear ? new Date(periodStart) : new Date(previousEnd);
+  if (compareYear) previousStart.setUTCFullYear(previousStart.getUTCFullYear() - 1);
+  else previousStart.setUTCDate(previousStart.getUTCDate() - (days - 1));
   previousStart.setUTCHours(0, 0, 0, 0);
   const previous = input.previousEconomicTwin;
   const comparisonBlockers: string[] = [];
@@ -539,7 +558,7 @@ export function summarizeDashboardV2Evidence(input: DashboardV2SummaryInput): Da
   const comparison: DashboardV2Summary["comparison"] = {
     state: !previous ? "unavailable" : movements.length ? "available" : "blocked",
     previous_period_start: previousStart.toISOString(), previous_period_end: previousEnd.toISOString(), movements,
-    summary: leading ? `${leading.label} ${leading.change >= 0 ? "increased" : "decreased"}${leading.change_pct == null ? "" : ` by ${Math.abs(leading.change_pct).toFixed(1)}%`} versus the previous ${days}-day period.` : "No governed prior-period movement is available.",
+    summary: leading ? `${leading.label} ${leading.change >= 0 ? "increased" : "decreased"}${leading.change_pct == null ? "" : ` by ${Math.abs(leading.change_pct).toFixed(1)}%`} ${compareYear ? "versus the same period last year" : `versus the previous ${days}-day period`}.` : "No governed prior-period movement is available.",
     blockers: comparisonBlockers,
   };
   const costCoverage = {
@@ -643,7 +662,7 @@ export function summarizeDashboardV2Evidence(input: DashboardV2SummaryInput): Da
   const priorityCandidates = currencies.length === 1
     ? input.findings.filter((finding) => {
         const createdAt = iso(finding.created_at);
-        return Boolean(finding.id && createdAt && new Date(createdAt!) >= periodStart && finding.currency?.trim().toUpperCase() === currencies[0] && finding.conclusion !== "reconciled");
+        return Boolean(finding.id && createdAt && inWindow(createdAt) && finding.currency?.trim().toUpperCase() === currencies[0] && finding.conclusion !== "reconciled");
       })
     : [];
   const priorityWeight = (finding: Finding, recoveryCase?: RecoveryCase) => {

@@ -1,9 +1,10 @@
 import { CircleAlert, FileSearch, ShieldCheck } from "lucide-react";
+import { ExportButton } from "./DashboardV2Export";
 import { DashboardV2Shell } from "./DashboardV2Shell";
 import { useDashboardV2Summary } from "./useDashboardV2Summary";
 import { buildDashboardV2ChromeData } from "./dashboard-v2-chrome";
 import { useDashboardV2Modules } from "./useDashboardV2Modules";
-import { PlatformReferenceDemo, platformReferenceChrome } from "./PlatformReferenceDemo";
+import { PlatformReferenceDemo } from "./PlatformReferenceDemo";
 
 function formatAmount(value: number | null, currency: string | null): string | null {
   if (value == null || !Number.isFinite(value)) return null;
@@ -34,7 +35,7 @@ export function DashboardV2PriorityCentre() {
             "Priority decisions are not available right now.");
 
   if (platformDemo) return (
-    <DashboardV2Shell activePage="priority" chromeData={platformReferenceChrome}>
+    <DashboardV2Shell activePage="priority" chromeData={buildDashboardV2ChromeData(load.summary)}>
       <PlatformReferenceDemo screen="priority" data={platformDemo} />
     </DashboardV2Shell>
   );
@@ -47,7 +48,19 @@ export function DashboardV2PriorityCentre() {
           <h1>See what needs your attention next.</h1>
           <p>Review the most important issues first. Nothing is sent or changed from this page.</p>
         </div>
-        <span className="ps-v2-readonly">Read-only</span>
+        <span className="ps-v2-heading-actions">
+          <span className="ps-v2-readonly">Read-only</span>
+          <ExportButton
+            filename="prizeskout-priority-centre"
+            sections={() => [
+              {
+                title: "Priority decisions",
+                header: ["Rank", "Decision", "State", "Amount", "Currency", "Evidence strength", "Finding", "Next safe action"],
+                rows: (decisions?.items ?? []).map((item) => [item.rank, item.title, item.state.replaceAll("_", " "), item.amount, item.currency, item.evidence_strength, item.finding_id, item.next_safe_action]),
+              },
+            ]}
+          />
+        </span>
       </div>
 
       <section className="ps-v2-priority-boundary" aria-label="Priority Centre safeguards">

@@ -4,6 +4,7 @@
 import React, { Fragment } from "react";
 import { toast } from "sonner";
 import "./reference-demo.css";
+import { ExportButton } from "./DashboardV2Export";
 
 const PLAT = { S: "Snoonu", T: "Talabat", K: "Keeta", J: "Jahez" };
 const STAGES = [
@@ -456,6 +457,27 @@ export class OrderReferenceDemo extends React.Component {
             >
               {"Branch override"}
             </button>
+            <ExportButton
+              filename="prizeskout-order-automation"
+              className="ps-ref-export"
+              sections={() => [
+                {
+                  title: "Automation rules",
+                  header: ["Rule", "Conditions", "Branches", "Triggers", "Success", "Last run", "Status"],
+                  rows: RULES.map((rule) => [rule.name, rule.summary, rule.branches, rule.triggers, rule.success, rule.last, rule.on ? "On" : "Off"]),
+                },
+                {
+                  title: "Exceptions",
+                  header: ["Order", "State", "Detail", "Reason", "Recommendation"],
+                  rows: EXC.map((item) => [item.title, item.state, item.meta, item.reason, item.rec]),
+                },
+                {
+                  title: "Branches",
+                  header: ["Branch", "Mode", "Automation rate", "Avg time", "SLA", "Recommendation"],
+                  rows: BR.map(([name, mode, rate, time, sla, rec]) => [name, mode, `${rate}%`, time, sla, rec]),
+                },
+              ]}
+            />
             {"\n        "}
             <a
               href={"#rules"}

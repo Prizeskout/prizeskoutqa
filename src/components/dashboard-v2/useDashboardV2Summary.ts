@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { DashboardV2Summary } from "@/server/core/dashboard-v2-summary";
-import { dashboardV2PeriodDays, useDashboardV2Period } from "./useDashboardV2Period";
+import { dashboardV2WindowQuery, useDashboardV2Window } from "./useDashboardV2Period";
 import { useMerchantCredentials } from "@/lib/merchant-session";
 
 export type DashboardV2LoadState =
@@ -9,7 +9,7 @@ export type DashboardV2LoadState =
   | { phase: "unavailable"; summary: null; message: string };
 
 export function useDashboardV2Summary(): DashboardV2LoadState {
-  const period = useDashboardV2Period();
+  const query = dashboardV2WindowQuery(useDashboardV2Window());
   const { credentials, resolving } = useMerchantCredentials();
   const [load, setLoad] = useState<DashboardV2LoadState>({ phase: "loading", summary: null, message: null });
 
@@ -21,7 +21,7 @@ export function useDashboardV2Summary(): DashboardV2LoadState {
       return;
     }
     const controller = new AbortController();
-    void fetch(`/api/dashboard/v2/summary?days=${dashboardV2PeriodDays(period)}`, {
+    void fetch(`/api/dashboard/v2/summary?${query}`, {
       headers: { "X-Merchant-Id": merchantId, "X-Access-Code": accessCode },
       signal: controller.signal,
       cache: "no-store",
@@ -36,7 +36,7 @@ export function useDashboardV2Summary(): DashboardV2LoadState {
         setLoad({ phase: "unavailable", summary: null, message: error instanceof Error ? error.message : "Financial evidence could not be loaded." });
       });
     return () => controller.abort();
-  }, [credentials.access_code, credentials.merchant_id, period, resolving]);
+  }, [credentials.access_code, credentials.merchant_id, query, resolving]);
 
   return load;
 }

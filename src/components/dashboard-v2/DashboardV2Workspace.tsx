@@ -1,3 +1,4 @@
+import { ExportButton, pageTableSections } from "./DashboardV2Export";
 import {
   Bot,
   ChartNoAxesCombined,
@@ -162,8 +163,11 @@ export function DashboardV2Workspace({ workspace }: { workspace: DashboardV2Work
             {config.title} <span className="ps-v2-muted">{config.description}</span>
           </h1>
         </div>
-        <span className="ps-v2-readonly">
-          <Icon size={13} aria-hidden="true" /> New workspace
+        <span className="ps-v2-heading-actions">
+          <span className="ps-v2-readonly">
+            <Icon size={13} aria-hidden="true" /> New workspace
+          </span>
+          <ExportButton filename={`prizeskout-${workspace}`} sections={() => pageTableSections()} />
         </span>
       </div>
 
@@ -301,3 +305,11 @@ export function DashboardV2Workspace({ workspace }: { workspace: DashboardV2Work
 }
 
 export const dashboardV2WorkspaceIds = Object.keys(WORKSPACES) as DashboardV2WorkspaceId[];
+
+/** "Intelligence · AI Copilot": the section and page name used as every page's eyebrow. */
+export const dashboardV2WorkspaceEyebrow = (id: string) =>
+  WORKSPACES[id as DashboardV2WorkspaceId]?.eyebrow.replace(" / ", " · ") ?? id;
+
+/** "AI Copilot": the page name as the sidebar shows it, for the browser tab title. */
+export const dashboardV2WorkspaceName = (id: string) =>
+  WORKSPACES[id as DashboardV2WorkspaceId]?.eyebrow.split(" / ").pop() ?? id.replaceAll("-", " ");

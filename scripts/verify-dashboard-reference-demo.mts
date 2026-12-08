@@ -112,7 +112,7 @@ try {
     if (!live && (width === 1440 || width === 390)) {
       await page.goto(`${origin}/dashboard/evidence`, { waitUntil: "domcontentloaded" });
       await page.getByRole("heading", { name: "Collect, review, and trace the records behind every conclusion." }).waitFor({ timeout: 120000 });
-      await page.getByText("No automatic sources connected", { exact: true }).waitFor();
+      await page.getByText("No automatic feeds are delivering records yet", { exact: true }).waitFor();
       await page.getByText("No documents are registered in the evidence vault yet", { exact: true }).waitFor();
       assert.equal(await page.getByRole("link", { name: "Evidence Inbox" }).count(), 1, "Canonical navigation must expose Evidence Inbox.");
       const evidenceOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

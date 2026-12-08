@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Search, Sparkles, X } from "lucide-react";
 import type {
   DashboardV2PlatformDemoPayload,
   DashboardV2PlatformDemoScreen,
 } from "@/server/core/dashboard-v2-platform-demo";
 import "./platform-reference-demo.css";
+import { ExportButton, type ExportSection } from "./DashboardV2Export";
 import {
   CardGrid,
   DecisionBoard,
@@ -13,6 +14,7 @@ import {
   MoneyRiver,
   OrderList,
   PairedBars,
+  keepAmountsTogether,
   PayoutSteps,
   PermissionMatrix,
   Timeline,
@@ -20,25 +22,7 @@ import {
   type CardFields,
 } from "./PlatformReferenceSections";
 
-export const platformReferenceChrome = {
-  confidenceLabel: "98%",
-  confidenceDetail: "Controlled demonstration records are complete across the supplied platform model.",
-  confidenceMissing: "Packaging costs are not connected in the demonstration scenario.",
-  priorityItems: [
-    ["Talabat settlement discrepancy · 2 branches", "QAR 8,420", "Critical"],
-    ["Al Sadd refund rate +2.8 pts", "QAR 4,850", "Critical"],
-    ["Reprice 7 menu items on Talabat", "+QAR 6,300/mo", "Opportunity"],
-    ["Reduce merchant share on Weekend 25% Off", "+QAR 7,200/mo", "Opportunity"],
-    ["Snoonu unknown deduction QAR 590", "QAR 590", "Needs review"],
-    ["Lunch Combo below 12% margin floor", "QAR 1,840", "Needs review"],
-  ].map(([title, amount, state], index) => ({
-    id: `DEMO-${index + 1}`,
-    title,
-    amount,
-    state,
-    detail: "Controlled demonstration record · review before any external action.",
-  })),
-};
+export { platformReferenceChrome } from "./dashboard-v2-chrome";
 
 type TablePanel = {
   id: string;
@@ -136,6 +120,8 @@ const CARD_FIELDS: Record<string, CardFields> = {
   sb: { title: 0, eyebrow: 3, chips: 4, meta: [1, 2], status: 5 },
 };
 
+const TABLE_PAGE_SIZE = 10;
+
 function Table({
   panel,
   onPreview,
@@ -144,17 +130,30 @@ function Table({
   onPreview: (message: string) => void;
 }) {
   const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
   const [sort, setSort] = useState<{ column: number; direction: 1 | -1 } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const altView = ALT_VIEWS[panel.id] ?? null;
   const [view, setView] = useState<string>(altView ?? "Table");
-  const options = panel.filter == null
+  // Filter on the panel's own filter column, or else on its first status column when that
+  // column has a handful of distinct values.
+  const filterColumn = useMemo(() => {
+    if (panel.filter != null) return panel.filter;
+    const pill = panel.cols.findIndex((column) => Boolean(column[3]));
+    if (pill < 0) return null;
+    const distinct = new Set(panel.rows.map((row) => row[pill] ?? "—")).size;
+    return distinct >= 2 && distinct <= 8 && distinct < panel.rows.length ? pill : null;
+  }, [panel.cols, panel.filter, panel.rows]);
+  const options = filterColumn == null
     ? []
-    : ["All", ...new Set(panel.rows.map((row) => row[panel.filter!] ?? "—"))];
+    : ["All", ...new Set(panel.rows.map((row) => row[filterColumn] ?? "—"))];
   const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
     const visible = panel.rows
       .map((row, index) => ({ row, index }))
-      .filter(({ row }) => filter === "All" || panel.filter == null || row[panel.filter] === filter);
+      .filter(({ row }) => filter === "All" || filterColumn == null || row[filterColumn] === filter)
+      .filter(({ row }) => !needle || row.some((cell) => cell.toLowerCase().includes(needle)));
     if (!sort) return visible;
     return [...visible].sort((a, b) => {
       const left = sortable(a.row[sort.column] ?? "");
@@ -165,7 +164,19 @@ function Table({
           : String(left).localeCompare(String(right))
       );
     });
-  }, [filter, panel.filter, panel.rows, sort]);
+  }, [filter, filterColumn, panel.rows, query, sort]);
+  // A record opened from dashboard search arrives as ?find=<row name>: show it in the table.
+  useEffect(() => {
+    const find = new URL(window.location.href).searchParams.get("find");
+    if (find && panel.rows.some((row) => row[0] === find)) {
+      setQuery(find);
+      setView("Table");
+    }
+  }, [panel.rows]);
+  const pageCount = Math.max(1, Math.ceil(rows.length / TABLE_PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageRows = rows.slice(currentPage * TABLE_PAGE_SIZE, (currentPage + 1) * TABLE_PAGE_SIZE);
+  const searchable = panel.rows.length > 3;
   const template = panel.cols.map((column) => `minmax(0,${column[1]})`).join(" ");
   const selectedRow = selected == null ? null : panel.rows[selected];
 
@@ -225,50 +236,81 @@ function Table({
           }))}
         />
       )}
-      {view === "Table" && options.length > 0 && (
-        <div className="ps-platform-filters" aria-label={`${panel.title} filters`}>
-          {options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={filter === option}
-              onClick={() => setFilter(option)}
-            >
-              {option}
-            </button>
-          ))}
+      {(searchable || (view === "Table" && options.length > 0)) && (
+        <div className="ps-platform-table-tools">
+          {searchable && (
+            <label className="ps-platform-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                placeholder={`Search ${panel.title.toLowerCase()}`}
+                aria-label={`Search ${panel.title}`}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(0);
+                  if (event.target.value && view !== "Table") setView("Table");
+                }}
+              />
+            </label>
+          )}
+          {view === "Table" && options.length > 0 && (
+            <div className="ps-platform-filters" role="group" aria-label={`${panel.title} filters`}>
+              {options.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={filter === option}
+                  onClick={() => {
+                    setFilter(option);
+                    setPage(0);
+                  }}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {view === "Table" && (
       <div className="ps-platform-table-scroll">
         <div
           className="ps-platform-table-row ps-platform-table-head"
-          style={{ gridTemplateColumns: template, minWidth: panel.cols.length > 7 ? 1080 : undefined }}
+          style={{ gridTemplateColumns: template, minWidth: panel.cols.length > 7 ? 1080 : panel.cols.length > 5 ? 760 : undefined }}
         >
           {panel.cols.map((column, columnIndex) => (
             <button
               key={column[0]}
               type="button"
+              data-align={column[2] || "left"}
+              data-sorted={sort?.column === columnIndex || undefined}
+              aria-label={`Sort by ${column[0]}${sort?.column === columnIndex ? (sort.direction === 1 ? ", ascending" : ", descending") : ""}`}
               style={{ textAlign: (column[2] || "left") as "left" | "right" | "center" }}
-              onClick={() =>
+              onClick={() => {
+                setPage(0);
                 setSort((current) => ({
                   column: columnIndex,
                   direction:
                     current?.column === columnIndex && current.direction === -1 ? 1 : -1,
-                }))
-              }
+                }));
+              }}
             >
-              {column[0]}
-              {sort?.column === columnIndex ? (sort.direction === 1 ? " ↑" : " ↓") : ""}
+              <span>{column[0]}</span>
+              {sort?.column === columnIndex ? (
+                sort.direction === 1 ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />
+              ) : (
+                <ChevronsUpDown size={12} aria-hidden="true" />
+              )}
             </button>
           ))}
         </div>
-        {rows.map(({ row, index }) => (
+        {pageRows.map(({ row, index }) => (
           <button
             key={`${panel.id}-${index}`}
             type="button"
             className="ps-platform-table-row ps-platform-data-row"
-            style={{ gridTemplateColumns: template, minWidth: panel.cols.length > 7 ? 1080 : undefined }}
+            style={{ gridTemplateColumns: template, minWidth: panel.cols.length > 7 ? 1080 : panel.cols.length > 5 ? 760 : undefined }}
             onClick={() => setSelected(index)}
           >
             {row.map((value, columnIndex) => {
@@ -287,10 +329,32 @@ function Table({
             })}
           </button>
         ))}
+        {rows.length === 0 && (
+          <p className="ps-platform-table-empty">
+            No rows match{query.trim() ? ` “${query.trim()}”` : ""}{filter !== "All" ? ` in ${filter}` : ""}.
+          </p>
+        )}
       </div>
       )}
       <footer className="ps-platform-panel-foot">
-        <span>{panel.foot ?? `${rows.length} rows`}</span>
+        <span>
+          {query.trim() || filter !== "All"
+            ? `${rows.length} of ${panel.rows.length} rows`
+            : panel.foot ?? `${rows.length} rows`}
+        </span>
+        {view === "Table" && pageCount > 1 && (
+          <span className="ps-platform-pager">
+            <button type="button" aria-label="Previous page" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+              <ChevronLeft size={14} />
+            </button>
+            <em>
+              {currentPage * TABLE_PAGE_SIZE + 1}–{Math.min(rows.length, (currentPage + 1) * TABLE_PAGE_SIZE)} of {rows.length}
+            </em>
+            <button type="button" aria-label="Next page" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>
+              <ChevronRight size={14} />
+            </button>
+          </span>
+        )}
         {panel.action && (
           <button type="button" onClick={() => onPreview(panel.action!)}>
             {panel.action}
@@ -413,6 +477,22 @@ function Panel({
   );
 }
 
+// Everything the page shows as figures and tables, with every row (not just the current page).
+function screenSections(config: ScreenData): ExportSection[] {
+  return [
+    { title: `${config.kicker} summary`, header: ["Measure", "Value", "Detail"], rows: config.kpis.map(([label, value, detail]) => [label, value, detail]) },
+    ...config.panels.flatMap((panel): ExportSection[] =>
+      panel.type === "table"
+        ? [{ title: panel.title, header: panel.cols.map((column) => column[0]), rows: panel.rows }]
+        : panel.type === "bars"
+          ? [{ title: panel.title, header: ["Item", "Value"], rows: panel.bars.map(([label, , , , value]) => [label, value]) }]
+          : panel.type === "feed"
+            ? [{ title: panel.title, header: ["Time", "Event", "Detail", "Status"], rows: panel.feed.map(([time, title, detail, tag]) => [time, title, detail, tag]) }]
+            : [{ title: panel.title, header: ["Setting", "Detail", "Mode"], rows: panel.toggles.map(([title, detail, , mode]) => [title, detail, mode]) }],
+    ),
+  ];
+}
+
 export function PlatformReferenceDemo({
   screen,
   data,
@@ -431,13 +511,25 @@ export function PlatformReferenceDemo({
       <div className="ps-platform-heading">
         <div>
           <p>{config.kicker}</p>
-          <h1>{config.title} <span>{config.sub}</span></h1>
+          <h1>{keepAmountsTogether(config.title)} <span>{keepAmountsTogether(config.sub)}</span></h1>
         </div>
         <div>
           <a href={`/dashboard/ai-copilot?q=${encodeURIComponent(config.q)}`}>
             <Sparkles size={13} aria-hidden="true" /> Ask Copilot
           </a>
-          <button type="button" onClick={() => preview(config.cta)}>{config.cta}</button>
+          {config.cta.startsWith("Export") ? (
+            <ExportButton
+              className="ps-platform-export ps-platform-export-primary"
+              filename={`prizeskout-${screen}`}
+              label={config.cta}
+              sections={() => screenSections(config)}
+            />
+          ) : (
+            <>
+              <ExportButton className="ps-platform-export" filename={`prizeskout-${screen}`} sections={() => screenSections(config)} />
+              <button type="button" onClick={() => preview(config.cta)}>{config.cta}</button>
+            </>
+          )}
         </div>
       </div>
       <section className="ps-platform-kpis" aria-label={`${config.kicker} summary`}>

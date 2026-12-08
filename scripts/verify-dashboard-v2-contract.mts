@@ -148,3 +148,48 @@ assert.equal(unavailable.truths.orders.status, "unavailable");
 assert.equal(unavailable.truths.payout.status, "unavailable");
 
 console.log("Dashboard V2 evidence-summary contract verified.");
+
+// Reporting window: a chosen end date and the same-period-last-year comparison.
+{
+  const { parseDashboardV2Window, dashboardV2ComparisonEnd, dashboardV2WindowStart } = await import("../src/server/core/dashboard-v2-window");
+  const today = new Date("2026-10-04T12:00:00.000Z");
+  const parse = (query: string) => parseDashboardV2Window(new URL(`https://x.test/api?${query}`), today);
+  assert.deepEqual(parse("days=30"), { days: 30, end: null, compare: "previous" });
+  assert.equal(parse("days=7&end=2026-09-30").end?.toISOString(), "2026-09-30T23:59:59.999Z");
+  assert.equal(parse("days=7&end=2026-10-04").end, null, "an end of today is the default window");
+  assert.equal(parse("days=7&end=2026-11-01").end, null, "a future end date is ignored");
+  assert.equal(parse("days=7&end=2026-02-31").end, null, "a date that does not exist is ignored");
+  assert.equal(parse("days=7&end=2020-01-01").end, null, "an end older than two years is ignored");
+  assert.equal(parse("days=9999").days, 366);
+  assert.equal(parse("compare=year&days=7").compare, "year");
+  assert.equal(parse("compare=other").compare, "previous");
+  const chosen = parse("days=7&end=2026-09-30&compare=year");
+  assert.equal(dashboardV2WindowStart(chosen, today).toISOString(), "2026-09-24T00:00:00.000Z");
+  assert.equal(dashboardV2ComparisonEnd(chosen, today).toISOString(), "2025-09-30T23:59:59.999Z");
+  assert.equal(dashboardV2ComparisonEnd(parse("days=7&end=2026-09-30"), today).toISOString(), "2026-09-23T23:59:59.999Z");
+
+  const events = [
+    { ...strongEvent("order_snapshot"), id: "order-in", occurred_at: "2026-09-28T10:00:00.000Z" },
+    { ...strongEvent("order_snapshot"), id: "order-after", occurred_at: "2026-10-03T10:00:00.000Z" },
+    { ...strongEvent("payout_total"), id: "payout-after", occurred_at: "2026-10-03T10:00:00.000Z" },
+  ];
+  const windowed = summarizeDashboardV2Evidence({
+    accountId: "acct-window", merchantId: "acct-window", days: 7,
+    periodEnd: new Date("2026-09-30T23:59:59.999Z"), compare: "year",
+    events, agreementMatches: [], findings: [
+      { id: "finding-after", conclusion: "confirmed_discrepancy", recoverability: "claims_ready", evidence_strength: "confirmed", currency: "QAR", expected_amount: 10, reported_amount: 5, variance: -5, order_external_id: "O-1", settlement_reference: null, contract_term_id: "t", blockers: [], explanation: "", created_at: "2026-10-02T10:00:00.000Z" },
+    ],
+  });
+  assert.equal(windowed.truths.orders.record_count, 1, "only the order inside the chosen window counts");
+  assert.equal(windowed.truths.orders.observed_through, "2026-09-28T10:00:00.000Z", "records after the window are not reported");
+  assert.equal(windowed.truths.payout.status, "missing", "a payout after the window is not evidence for it");
+  assert.equal(windowed.reconciliation.finding_id, null, "a finding created after the window does not apply");
+  assert.equal(windowed.scope.period_end, "2026-09-30T23:59:59.999Z");
+  assert.equal(windowed.comparison.previous_period_start, "2025-09-24T00:00:00.000Z");
+  assert.equal(windowed.comparison.previous_period_end, "2025-09-30T23:59:59.999Z");
+
+  const unbounded = summarizeDashboardV2Evidence({ accountId: "acct-window", merchantId: "acct-window", days: 7, now: today, events, agreementMatches: [], findings: [] });
+  assert.equal(unbounded.truths.orders.record_count, 2, "the default window is unchanged");
+  assert.equal(unbounded.truths.payout.record_count, 1);
+}
+console.log("dashboard v2 window contract passed");

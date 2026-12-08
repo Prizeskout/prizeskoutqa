@@ -4,7 +4,7 @@ import { useDashboardV2Modules } from "./useDashboardV2Modules";
 import { useDashboardV2Summary } from "./useDashboardV2Summary";
 import { buildDashboardV2ChromeData } from "./dashboard-v2-chrome";
 import { OrderReferenceDemo } from "./OrderReferenceDemo";
-import { PlatformReferenceDemo, platformReferenceChrome } from "./PlatformReferenceDemo";
+import { PlatformReferenceDemo } from "./PlatformReferenceDemo";
 
 const stages = [
   "Incoming",
@@ -30,7 +30,7 @@ export function DashboardV2OrderAutomation({
     </DashboardV2Shell>
   );
   if (platformDemo && activePage === "orders") return (
-    <DashboardV2Shell activePage={activePage} chromeData={platformReferenceChrome}>
+    <DashboardV2Shell activePage={activePage} chromeData={buildDashboardV2ChromeData(summary)}>
       <PlatformReferenceDemo screen="orders" data={platformDemo} />
     </DashboardV2Shell>
   );

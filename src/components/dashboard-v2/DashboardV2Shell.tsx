@@ -28,7 +28,9 @@ import {
 } from "lucide-react";
 import logo from "@/assets/prizeskout-dashboard-logo.png";
 import { useDashboardV2Context } from "./useDashboardV2Context";
-import { setDashboardV2Period, useDashboardV2Period } from "./useDashboardV2Period";
+import { platformReferenceChrome } from "./dashboard-v2-chrome";
+import { DashboardV2Notifications, DashboardV2Search } from "./DashboardV2TopbarTools";
+import { DashboardV2PeriodPicker } from "./DashboardV2PeriodPicker";
 import "./dashboard-v2.css";
 import "@fontsource-variable/manrope";
 import "./corbel.css";
@@ -47,7 +49,7 @@ const NAV_GROUPS: Array<{ label?: string; items: NavItem[] }> = [
     items: [
       { label: "Overview", icon: LayoutDashboard, to: "/dashboard" },
       { label: "Priority Centre", icon: CircleAlert, to: "/dashboard/priority-centre", badge: "0" },
-      { label: "AI Copilot", icon: Bot, to: "/dashboard/ai-copilot", badge: "⌘K" },
+      { label: "AI Copilot", icon: Bot, to: "/dashboard/ai-copilot" },
       { label: "AI Store Manager", icon: Sparkles, to: "/dashboard/store-manager", badge: "Live" },
     ],
   },
@@ -118,6 +120,10 @@ export type DashboardV2Page =
   | "audit-log";
 
 export type DashboardV2ChromeData = {
+  /** Latest time any retained record was observed: undefined while loading, null when none. */
+  dataThrough?: string | null;
+  /** When the figures on the page were calculated. */
+  calculatedAt?: string;
   confidenceLabel: string;
   confidenceDetail: string;
   confidenceMissing?: string;
@@ -129,6 +135,15 @@ export type DashboardV2ChromeData = {
     state: string;
   }>;
 };
+
+const SEARCH_PAGES = [
+  ...NAV_GROUPS.flatMap((group) =>
+    group.items.filter((item) => item.to).map((item) => ({ label: item.label, to: item.to!, group: group.label ?? "Home" })),
+  ),
+  { label: "Settings", to: "/dashboard/settings", group: "Account" },
+  { label: "Store Access", to: "/dashboard/store-access", group: "Account" },
+  { label: "Audit Log", to: "/dashboard/audit-log", group: "Account" },
+];
 
 const PAGE_PATHS: Record<DashboardV2Page, string> = {
   overview: "/dashboard",
@@ -306,17 +321,90 @@ function Sidebar({
   );
 }
 
+// Merchant, brand, location and channel. A label that repeats the one before it (a
+// single-brand merchant whose brand carries the merchant's name) is shown once.
+function scopeLabels(context: NonNullable<ReturnType<typeof useDashboardV2Context>>) {
+  const labels = [
+    context.merchant_label ?? "Merchant account",
+    context.brand_label,
+    context.location_label,
+    context.channel_label,
+  ].filter((label): label is string => Boolean(label?.trim()));
+  return labels.filter(
+    (label, index) => labels.findIndex((other) => other.trim().toLowerCase() === label.trim().toLowerCase()) === index,
+  );
+}
+
+function relativeTime(iso: string, now = Date.now()) {
+  const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
+  if (!Number.isFinite(minutes)) return null;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} h ago`;
+  return new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+// How recent the newest retained record is. It says when PrizeSkout last received data,
+// not that every record for the period has arrived.
+function DataThrough({ value, calculatedAt }: { value: string | null | undefined; calculatedAt?: string }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (value === undefined) {
+    return <span className="ps-v2-skeleton ps-v2-skeleton-chip ps-v2-skeleton-wide" aria-hidden="true" />;
+  }
+  if (value === null && calculatedAt) {
+    const time = new Date(calculatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return (
+      <span
+        className="ps-v2-freshness"
+        data-state="calculated"
+        title={`Figures calculated at ${time}. The records behind them carry no delivery time.`}
+      >
+        <i aria-hidden="true" /> <span className="ps-v2-freshness-word">Updated</span> {time}
+      </span>
+    );
+  }
+  if (value === null) {
+    return (
+      <span className="ps-v2-freshness" data-state="none" title="No records have been received for this period yet.">
+        No records yet
+      </span>
+    );
+  }
+  const exact = new Date(value).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const ago = now == null ? null : relativeTime(value, now);
+  const stale = now != null && now - new Date(value).getTime() > 36 * 3_600_000;
+  return (
+    <span
+      className="ps-v2-freshness"
+      data-state={stale ? "stale" : "fresh"}
+      title={`Newest record received: ${exact}. This is the latest data PrizeSkout holds, not a guarantee that every record has arrived.`}
+    >
+      <i aria-hidden="true" /> <span className="ps-v2-freshness-word">Data</span> {ago ?? exact}
+    </span>
+  );
+}
+
 export function DashboardV2Shell({
   children,
   activePage = "overview",
-  chromeData,
+  chromeData: pageChromeData,
 }: {
   children: ReactNode;
   activePage?: DashboardV2Page;
   chromeData?: DashboardV2ChromeData;
 }) {
   const context = useDashboardV2Context();
-  const period = useDashboardV2Period();
+  // A demo workspace mixes two sample sets. The top bar reads one of them on every page
+  // so confidence and the priority count never change between pages.
+  const chromeData = context?.demo_mode
+    ? { ...platformReferenceChrome, dataThrough: pageChromeData?.dataThrough, calculatedAt: pageChromeData?.calculatedAt }
+    : pageChromeData;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [confidenceOpen, setConfidenceOpen] = useState(false);
@@ -379,59 +467,34 @@ export function DashboardV2Shell({
           >
             <Menu size={19} />
           </button>
-          <div className="ps-v2-scope" aria-label="Current financial scope">
-            <button type="button" disabled>
-              {context?.merchant_label ?? "Merchant account"} <ChevronDown size={12} />
-            </button>
-            <button type="button" disabled>
-              {context?.brand_label ?? "Brand scope loading"} <ChevronDown size={12} />
-            </button>
-            <button type="button" disabled>
-              {context?.location_label ?? "Location scope loading"} <ChevronDown size={12} />
-            </button>
-            <button type="button" disabled>
-              {context?.channel_label ?? "Channel scope loading"} <ChevronDown size={12} />
-            </button>
+          <div className="ps-v2-scope" aria-label="Current financial scope" aria-busy={!context}>
+            {context ? (
+              scopeLabels(context).map((label) => (
+                <button type="button" disabled key={label}>
+                  {label} <ChevronDown size={12} />
+                </button>
+              ))
+            ) : (
+              <>
+                <span className="ps-v2-skeleton ps-v2-skeleton-pill" aria-hidden="true" />
+                <span className="ps-v2-skeleton ps-v2-skeleton-pill" aria-hidden="true" />
+                <span className="ps-v2-skeleton ps-v2-skeleton-pill" aria-hidden="true" />
+                <span className="ps-v2-sr-only">Loading your store scope</span>
+              </>
+            )}
           </div>
           <div className="ps-v2-topbar-spacer" />
+          <DashboardV2Search pages={SEARCH_PAGES} chromeData={chromeData} />
           <span className="ps-v2-role-context" title={context?.role_description}>
             {context?.role_label ?? "Merchant operator"}
           </span>
-          <div className="ps-v2-period" aria-label="Reporting period">
-            <button
-              type="button"
-              className={period === 7 ? "active" : undefined}
-              aria-pressed={period === 7}
-              onClick={() => setDashboardV2Period(7)}
-            >
-              7D
-            </button>
-            <button
-              type="button"
-              className={period === 30 ? "active" : undefined}
-              aria-pressed={period === 30}
-              onClick={() => setDashboardV2Period(30)}
-            >
-              30D
-            </button>
-            <button
-              type="button"
-              className={period === "qtd" ? "active" : undefined}
-              aria-pressed={period === "qtd"}
-              onClick={() => setDashboardV2Period("qtd")}
-            >
-              QTD
-            </button>
-            <button
-              type="button"
-              className={period === "ytd" ? "active" : undefined}
-              aria-pressed={period === "ytd"}
-              onClick={() => setDashboardV2Period("ytd")}
-            >
-              YTD
-            </button>
-          </div>
-          <span className="ps-v2-currency">{context?.currency ?? "—"}</span>
+          <DashboardV2PeriodPicker />
+          {context ? (
+            <span className="ps-v2-currency">{context.currency ?? "—"}</span>
+          ) : (
+            <span className="ps-v2-skeleton ps-v2-skeleton-chip" aria-hidden="true" />
+          )}
+          <DataThrough value={chromeData?.dataThrough} calculatedAt={chromeData?.calculatedAt} />
           <div className="ps-v2-confidence-wrap">
             <button
               type="button"
@@ -468,6 +531,7 @@ export function DashboardV2Shell({
               </section>
             )}
           </div>
+          <DashboardV2Notifications chromeData={chromeData} />
           <button
             type="button"
             className="ps-v2-priority-link"
@@ -583,5 +647,28 @@ export function EvidenceStateCard({
       </div>
       <span className="ps-v2-state">{stateLabel[state]}</span>
     </article>
+  );
+}
+
+/** The outline of a page while its records load, in place of an empty card. */
+export function DashboardV2PageSkeleton({ label = "Loading this page" }: { label?: string }) {
+  return (
+    <div className="ps-v2-page-skeleton" role="status" aria-live="polite" aria-busy="true">
+      <span className="ps-v2-sr-only">{label}</span>
+      <div className="ps-v2-page-skeleton-title" aria-hidden="true">
+        <span className="ps-v2-skeleton ps-v2-skeleton-line" style={{ width: 140 }} />
+        <span className="ps-v2-skeleton ps-v2-skeleton-line" style={{ height: 30, width: "88%" }} />
+        <span className="ps-v2-skeleton ps-v2-skeleton-line" style={{ width: "54%" }} />
+      </div>
+      <div className="ps-v2-page-skeleton-tiles" aria-hidden="true">
+        {[0, 1, 2, 3].map((index) => (
+          <span key={index} className="ps-v2-skeleton ps-v2-skeleton-block" style={{ height: 104 }} />
+        ))}
+      </div>
+      <div className="ps-v2-page-skeleton-panels" aria-hidden="true">
+        <span className="ps-v2-skeleton ps-v2-skeleton-block" style={{ height: 320 }} />
+        <span className="ps-v2-skeleton ps-v2-skeleton-block" style={{ height: 320 }} />
+      </div>
+    </div>
   );
 }

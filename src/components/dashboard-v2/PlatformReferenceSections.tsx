@@ -680,3 +680,14 @@ export function OrderList({ rows, onOpen }: { rows: ReadonlyArray<Row>; onOpen: 
     </ul>
   );
 }
+
+
+/** Keeps a currency or sign on the same line as its amount, so a heading never
+ *  breaks between "QAR" and "41,280". Display only: the text itself is unchanged. */
+export function keepAmountsTogether(text: string) {
+  const parts = text.split(/([+−-]?(?:QAR|SAR|AED|KWD|USD|EUR) [+−-]?[\d][\d.,]*[KkMm%]?)/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, index) =>
+    index % 2 ? <span key={index} className="ps-nowrap">{part}</span> : part,
+  );
+}

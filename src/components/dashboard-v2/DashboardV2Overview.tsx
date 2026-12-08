@@ -1,7 +1,12 @@
 import { DashboardV2Shell } from "./DashboardV2Shell";
+import { ExportButton } from "./DashboardV2Export";
 import { useDashboardV2Summary } from "./useDashboardV2Summary";
 import { useState, type ReactNode } from "react";
-import { MoneyRiver, PairedBars } from "./PlatformReferenceSections";
+import { buildDashboardV2ChromeData } from "./dashboard-v2-chrome";
+import { DashboardV2Sparkline } from "./DashboardV2Sparkline";
+import { useDashboardV2Trend } from "./useDashboardV2Trend";
+import { dashboardV2WindowLabel, useDashboardV2Window } from "./useDashboardV2Period";
+import { MoneyRiver, PairedBars, keepAmountsTogether } from "./PlatformReferenceSections";
 import type { DashboardV2Summary } from "@/server/core/dashboard-v2-summary";
 
 const money = (value: number | null | undefined, currency?: string | null) =>
@@ -14,6 +19,10 @@ const compact = (value: number | null | undefined) =>
     : new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(
         value,
       );
+const compactMoney = (value: number, currency?: string | null) =>
+  `${currency ? `${currency} ` : ""}${compact(value)}`;
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString([], { day: "numeric", month: "short", timeZone: "UTC" });
 const titleCase = (value: string) =>
   value === "unassigned"
     ? "Unassigned channel"
@@ -94,6 +103,13 @@ export function DashboardV2Overview() {
       bottom: 0,
     },
   ];
+  const periodWindow = useDashboardV2Window();
+  const trend = useDashboardV2Trend(summary ?? null);
+  const trendDays = trend.points.map((point) => point.day);
+  const trendLine = (pick: (point: (typeof trend.points)[number]) => number, label: string, format: (value: number) => string) =>
+    trend.state === "ready" ? (
+      <DashboardV2Sparkline values={trend.points.map(pick)} days={trendDays} label={label} format={format} />
+    ) : null;
   const river = riverBars(bridge, summary?.metrics.currency);
   const [bridgeView, setBridgeView] = useState<"Flow" | "Bars">("Flow");
   const [channelView, setChannelView] = useState<"Compare" | "Table">("Compare");
@@ -116,7 +132,14 @@ export function DashboardV2Overview() {
   const contributionMovement = summary?.comparison.movements.find(
     (movement) => movement.key === "contribution",
   );
+  // A column shows only when some branch has a recorded value. The payout variance is a
+  // batch-level figure, so it is never repeated against individual branches.
+  const branchRows = summary?.metrics.branch_performance.rows ?? [];
+  const branchHasRevenue = branchRows.some((row) => Number(row.revenue) > 0);
+  const branchHasOrders = branchRows.some((row) => Number(row.orders) > 0);
   const chromeData = {
+    dataThrough: buildDashboardV2ChromeData(summary).dataThrough,
+    calculatedAt: summary?.generated_at,
     confidenceLabel: summary ? `${confidencePct}%` : "—",
     confidenceDetail: summary
       ? `${verifiedTruths} of ${truthRows.length} required record types are ready.`
@@ -136,18 +159,45 @@ export function DashboardV2Overview() {
       <div className="ps-v2-page-heading">
         <div>
           <p className="ps-v2-eyebrow">
-            Current financial scope · selected period vs previous period
+            {dashboardV2WindowLabel(periodWindow)} · compared with{" "}
+            {periodWindow.compare === "year" ? "the same period last year" : "the previous period"}
           </p>
           <h1>
-            {summary?.comparison.summary ?? conclusion.title}{" "}
-            <span className="ps-v2-muted">{conclusion.detail}</span>
+            {keepAmountsTogether(summary?.comparison.summary ?? conclusion.title)}{" "}
+            <span className="ps-v2-muted">{keepAmountsTogether(conclusion.detail)}</span>
           </h1>
         </div>
-        <span className="ps-v2-sync">
-          {summary?.generated_at
-            ? `Synced ${new Date(summary.generated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-            : "Sync unavailable"}
-        </span>
+        <ExportButton
+          filename="prizeskout-overview"
+          sections={() => [
+            {
+              title: "Profit bridge",
+              header: ["Line", `Amount${summary?.metrics.currency ? ` (${summary.metrics.currency})` : ""}`],
+              rows: bridge.map((row) => [row.label, row.amount]),
+            },
+            {
+              title: "Channel profitability",
+              header: ["Channel", "Revenue", "Contribution", "Margin %"],
+              rows: channels.map((row) => [titleCase(row.channel), row.revenue, row.contribution, row.margin_pct]),
+            },
+            {
+              title: "Branch performance",
+              header: ["Branch", "Contribution", "Margin %", ...(branchHasRevenue ? ["Revenue"] : []), ...(branchHasOrders ? ["Orders"] : [])],
+              rows: branchRows.map((row) => [
+                titleCase(row.branch),
+                row.contribution,
+                row.margin_pct,
+                ...(branchHasRevenue ? [row.revenue] : []),
+                ...(branchHasOrders ? [row.orders] : []),
+              ]),
+            },
+            {
+              title: "Priority decisions",
+              header: ["Decision", "Amount", "State", "Finding"],
+              rows: (summary?.priority_decisions.items ?? []).map((item) => [item.title, item.amount, item.state.replaceAll("_", " "), item.finding_id]),
+            },
+          ]}
+        />
       </div>
 
       <section className="ps-v2-hero" aria-labelledby="v2-hero-title">
@@ -192,11 +242,13 @@ export function DashboardV2Overview() {
           <div>
             <span>Gross sales</span>
             <strong>{money(summary?.metrics.gross_sales, summary?.metrics.currency)}</strong>
+            {trendLine((point) => point.gross_sales, "Gross sales", (value) => money(value, summary?.metrics.currency))}
             <small>{money(summary?.metrics.orders)} orders evidenced</small>
           </div>
           <div>
             <span>Net revenue</span>
             <strong>{money(summary?.metrics.net_revenue, summary?.metrics.currency)}</strong>
+            {trendLine((point) => point.net_revenue, "Net revenue", (value) => money(value, summary?.metrics.currency))}
             <small>After recorded reductions</small>
           </div>
           <div>
@@ -206,6 +258,12 @@ export function DashboardV2Overview() {
                 ? "Not calculated"
                 : `${summary.metrics.contribution_margin_pct.toFixed(1)}%`}
             </strong>
+            {summary?.metrics.cost_coverage.complete &&
+              trendLine(
+                (point) => (point.net_revenue ? (point.contribution / point.net_revenue) * 100 : 0),
+                "Contribution margin",
+                (value) => `${value.toFixed(1)}%`,
+              )}
             <small>Shown when all required costs are available</small>
           </div>
           <div data-tone="risk">
@@ -334,27 +392,60 @@ export function DashboardV2Overview() {
             {summary?.comparison?.summary ??
               "Waiting for enough information to compare with the previous period."}
           </p>
-          {summary?.comparison?.movements.map((movement, index) => (
-            <div className="ps-v2-change-driver" key={movement.key}>
-              <span>{index + 1}</span>
-              <div>
-                <strong>{movement.label}</strong>
-                <small>
-                  {movement.change >= 0 ? "+" : "−"}
-                  {movement.unit === "points"
-                    ? `${Math.abs(movement.change).toFixed(1)} pts`
-                    : money(
-                        Math.abs(movement.change),
-                        movement.unit === "money" ? summary.metrics.currency : null,
-                      )}{" "}
-                  ·{" "}
-                  {movement.change_pct == null
-                    ? "measured difference"
-                    : `${Math.abs(movement.change_pct).toFixed(1)}% vs previous`}
-                </small>
+          {summary?.comparison?.state === "available" && summary.comparison.previous_period_start && (
+            <small className="ps-v2-change-window">
+              Compared with {shortDate(summary.comparison.previous_period_start)} –{" "}
+              {shortDate(summary.comparison.previous_period_end)}
+            </small>
+          )}
+          {summary?.comparison?.movements.map((movement, index) => {
+            const scale = Math.max(Math.abs(movement.current ?? 0), Math.abs(movement.previous ?? 0)) || 1;
+            const format = (value: number | null | undefined) =>
+              value == null
+                ? "Not recorded"
+                : movement.unit === "points"
+                  ? `${value.toFixed(1)}%`
+                  : compactMoney(value, movement.unit === "money" ? summary.metrics.currency : null);
+            return (
+              <div className="ps-v2-change-driver" key={movement.key}>
+                <span>{index + 1}</span>
+                <div>
+                  <strong>{movement.label}</strong>
+                  <small>
+                    {movement.change >= 0 ? "+" : "−"}
+                    {movement.unit === "points"
+                      ? `${Math.abs(movement.change).toFixed(1)} pts`
+                      : money(
+                          Math.abs(movement.change),
+                          movement.unit === "money" ? summary.metrics.currency : null,
+                        )}{" "}
+                    ·{" "}
+                    {movement.change_pct == null
+                      ? "measured difference"
+                      : `${Math.abs(movement.change_pct).toFixed(1)}% vs previous`}
+                  </small>
+                  {movement.current != null && movement.previous != null && (
+                    <dl className="ps-v2-change-compare" data-direction={movement.change >= 0 ? "up" : "down"}>
+                      <div>
+                        <dt>Previous</dt>
+                        <dd>
+                          <span><i style={{ width: `${(Math.abs(movement.previous) / scale) * 100}%` }} /></span>
+                          <b>{format(movement.previous)}</b>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Current</dt>
+                        <dd>
+                          <span><i style={{ width: `${(Math.abs(movement.current) / scale) * 100}%` }} /></span>
+                          <b>{format(movement.current)}</b>
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           {!!summary?.comparison?.blockers.length && (
             <small className="ps-v2-change-boundary">
               Evidence boundary: {summary.comparison.blockers[0]} No cause is inferred.
@@ -555,16 +646,15 @@ export function DashboardV2Overview() {
           />
           {summary?.metrics.branch_performance.rows.length ? (
             <div className="ps-v2-table-wrap ps-v2-branch-table-wrap">
-              <table className="ps-v2-channel-table ps-v2-branch-table">
+              <table className="ps-v2-channel-table ps-v2-branch-table" data-cols={3 + Number(branchHasRevenue) + Number(branchHasOrders)}>
                 <caption className="ps-v2-sr-only">Branch performance</caption>
                 <thead>
                   <tr>
                     <th>Branch</th>
                     <th>Contribution</th>
                     <th>Margin</th>
-                    <th>Revenue</th>
-                    <th>Orders</th>
-                    <th>Variance</th>
+                    {branchHasRevenue && <th>Revenue</th>}
+                    {branchHasOrders && <th>Orders</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -594,13 +684,8 @@ export function DashboardV2Overview() {
                           </strong>
                         </span>
                       </td>
-                      <td>{money(row.revenue, summary.metrics.currency)}</td>
-                      <td>{money(row.orders)}</td>
-                      <td>
-                        {summary.reconciliation.state === "unavailable"
-                          ? "Not calculated"
-                          : money(summary.reconciliation.variance, summary.reconciliation.currency)}
-                      </td>
+                      {branchHasRevenue && <td>{money(row.revenue, summary.metrics.currency)}</td>}
+                      {branchHasOrders && <td>{money(row.orders)}</td>}
                     </tr>
                   ))}
                 </tbody>
