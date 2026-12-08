@@ -317,3 +317,11 @@ The chrome refinement removes the customer-visible summary contract version whil
 - No data, server code or demo data changed (`git diff -- src/server` empty).
 - Deployed: commit 86aa74d, Worker version 2a7be501-e322-4be8-9b52-8ee0c4040515; production /dashboard verified.
 - Exact next action: continue the authenticated non-Zid/Salla route audit; fix the pre-existing Audit Log heading assertion in verify-dashboard-v2-ui.
+
+## 2026-12-08 - Dashboard typeface: Manrope from 21st.dev Halden (local, not deployed)
+
+- User approved the 21st.dev Halden CRM dashboard (codeandchill) typography after review in Chrome. Dashboard face changed from Urbanist to Manrope (`@fontsource-variable/manrope` added; imported in `DashboardV2Shell.tsx`; font stacks in `corbel.css` and `corbel-prizeskout.css`).
+- Hierarchy taken from Halden's computed styles: figures and titles weight 800 with tight negative tracking, body 500, labels 600 muted; no uppercase. Headline figures use proportional digits; tables, columns and bars keep tabular digits.
+- Manrope sets wider than Urbanist: at <= 900px the top bar wraps to two rows with tighter pill padding, so no route overflows at 844 or 768.
+- No data or server changes.
+- Exact next action: user review, then commit and deploy only on request.
